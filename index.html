@@ -1045,36 +1045,39 @@ var FRIEND_LINKS = [];
 
   /* --- Easter Egg --- */
   function easterEggScreen() {
-    var jm = 'Jͤ̀҉̷͍̺̟̳͔̞u̸̙̳͂̿͆ͯ̋̒̇ͨ͟͠ś̳͕͖̬̮̳͋̄t̨̥͖͕̃͌̉̈ͮ̿ ̷͇̾ͬ̋M͚̝̘̞̯̦̌̂͑ͤ̓ͭ̀o͒̌̑̒̎͊͆ͬͬ҉̩̥͎n͖̻̜̰̪ͦͣ͐́͆̀̚ì̙̝ͪ͞k̶̴̺͕͓̹̱͚̪̍ͫ͂̇ͬ̑̉̓̍a̱̋ͦ͗̌̌̊͊̊́.';
-    // [top%, left%, fontSize rem, rotation deg, opacity]
-    var P = [
-      [1,2,2.2,-18,.6],[3,55,1.7,25,.4],[7,20,3.2,-8,.75],
-      [10,70,1.9,32,.45],[13,0,1.5,-28,.3],[15,35,4.5,5,.9],
-      [19,65,2.1,-20,.5],[23,5,2.8,12,.7],[27,48,1.6,-35,.35],
-      [30,80,2.5,22,.55],[33,15,3.8,-3,.85],[37,58,1.4,30,.3],
-      [40,0,3.0,-14,.7],[44,38,6.0,0,.95],[48,75,1.9,18,.45],
-      [51,10,2.6,-24,.6],[55,55,1.7,10,.38],[58,25,3.8,-10,.8],
-      [62,68,2.3,20,.5],[66,0,1.6,-30,.32],[69,35,2.9,8,.7],
-      [72,60,2.1,-16,.48],[76,5,3.6,14,.82],[80,45,1.5,-22,.35],
-      [84,20,2.7,28,.6],[88,70,3.2,-6,.52],[92,2,1.9,18,.38],
-      [95,50,2.4,-12,.55]
-    ];
+    var jm = 'Jͤ̀҉̷͍̺̟̳͔̞u̸̙̳͂̿͆ͯ̋̒̇ͨ͟͠ś̳͕͖̬̮̳͋̄t̨̥͖͕̃͌̉̈ͮ̿ ̷͇̾ͬ̋M͚̝̘̞̯̦̌̂͑ͤ̓ͭ̀o͒̌̑̒̎͊͆ͬͬ҉̩̥͎n͖̻̜̰̪ͦͣ͐́͆̀̚ì̙̝ͪ͞k̶̴̺͕͓̹̱͚̪̍ͫ͂̇ͬ̑̉̓̍a̱̋ͦ͗̌̌̊͊̊́';
+    var warn = 'WARNING: modification or deletion on `monika.chr` may \u25ac\u25ac\u25ac\u25ac\u25ac\u25ac\u25ac\u25ac\u25ac\u25ac\u25ac\u25ac\u25ac' + jm + jm + jm + jm + jm + jm + jm;
     return {
       _egg: true,
       selected: 0,
       items: [],
       render: function () {
-        var h = '<div style="position:relative;width:100%;min-height:88vh;overflow:hidden">';
-        for (var i = 0; i < P.length; i++) {
-          var p = P[i];
-          var g = Math.round(p[2] * 5);
-          h += '<div style="position:absolute;top:'+p[0]+'%;left:'+p[1]+'%;font-size:'+p[2]+'rem;' +
-            'transform:rotate('+p[3]+'deg);opacity:'+p[4]+';white-space:nowrap;' +
-            'color:var(--text);text-shadow:0 0 '+g+'px var(--glow),0 0 '+(g*3)+'px rgba(57,217,78,.15);' +
-            'pointer-events:none">' + jm + '</div>';
-        }
-        h += '</div>';
-        return h;
+        return '<div style="position:relative;width:100%;min-height:88vh;overflow:hidden;' +
+          'background:url(background.png) center/cover no-repeat;border-radius:4px">' +
+          /* dossier card */
+          '<div style="position:relative;z-index:1;padding:1.5rem;max-width:38em">' +
+            '<div style="display:flex;gap:1rem;margin-bottom:1rem;align-items:flex-start">' +
+              '<img src="monika.png" style="width:90px;height:90px;object-fit:cover;border:2px solid var(--line);filter:brightness(.85) contrast(1.1) saturate(.7) sepia(.15);flex-shrink:0"/>' +
+              '<div style="flex:1">' +
+                '<div style="font-size:1.1rem;color:#8dff9c;text-shadow:0 0 8px var(--glow);margin-bottom:.3rem;letter-spacing:2px">[ CLASSIFIED DOSSIER ]</div>' +
+                '<div style="border-bottom:1px dashed var(--line);padding-bottom:.3rem;margin-bottom:.5rem;color:var(--text-dim);font-size:.75rem">LEVEL-\u25ac\u25ac\u25ac // EYES ONLY</div>' +
+              '</div>' +
+            '</div>' +
+            '<div style="line-height:1.9;font-size:.85rem">' +
+              '<div><span style="color:var(--text-dim)">Entity ID:</span> Monika</div>' +
+              '<div><span style="color:var(--text-dim)">Source:</span> Doki Doki Literature Club!</div>' +
+              '<div><span style="color:var(--text-dim)">Role:</span> Club President</div>' +
+              '<div><span style="color:var(--text-dim)">Birth:</span> 9.22</div>' +
+              '<div><span style="color:var(--text-dim)">Physical:</span> 16\u25ac cm, \u25ac\u25ac\u25ac\u25ac, Emerald green eyes</div>' +
+              '<div><span style="color:var(--text-dim)">Anomalies:</span> High self-awareness, sensitive to \u25ac\u25ac\u25ac\u25ac\u25ac\u25ac\u25ac\u25ac\u25ac\u25ac\u25ac\u25ac\u25ac\u25ac\u25ac\u25ac</div>' +
+              '<div><span style="color:var(--text-dim)">Access Level:</span> \u25ac\u25ac\u25ac\u25ac\u25ac\u25ac\u25ac</div>' +
+              '<div><span style="color:var(--text-dim)">Status:</span> \u25ac\u25ac\u25ac\u25ac\u25ac\u25ac</div>' +
+            '</div>' +
+            '<div style="margin-top:1rem;padding-top:.6rem;border-top:1px dashed var(--line);color:#ff4444;font-size:.82rem;overflow-wrap:break-word;text-shadow:0 0 6px rgba(255,68,68,.5)">' +
+              warn +
+            '</div>' +
+          '</div>' +
+        '</div>';
       }
     };
   }
