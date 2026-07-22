@@ -21,7 +21,6 @@
 4. 零构建、静态部署
 
 ## 公式演示
-
 行内公式：质能方程 $E = mc^2$
 
 块级公式：
@@ -29,5 +28,9 @@
 $$
 \mathcal{L} = \frac{A}{N^\alpha} + \frac{B}{M^\beta} + E
 $$
+
+## 图片演示
+
+![Curves](blog/image.png)
 
 > 希望你喜欢这种风格！
