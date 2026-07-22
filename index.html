@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>X-02Y | 个人主页</title>
+    <style>
+      :root {
+        --bg: #030603;
+        --screen: #061206;
+        --text: #5cff72;
+        --text-dim: #2bbd43;
+        --line: #1a5e1f;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: radial-gradient(circle at top, #0b200d, var(--bg) 45%);
+        color: var(--text);
+        font-family: "Courier New", Monaco, monospace;
+        display: flex;
+        justify-content: center;
+        padding: 2rem 1rem;
+      }
+
+      .terminal {
+        width: min(920px, 100%);
+        border: 2px solid var(--line);
+        background: repeating-linear-gradient(
+          to bottom,
+          var(--screen),
+          var(--screen) 3px,
+          #081708 4px
+        );
+        box-shadow: 0 0 30px rgba(92, 255, 114, 0.2);
+      }
+
+      .terminal-header {
+        padding: 0.75rem 1rem;
+        border-bottom: 1px solid var(--line);
+        color: var(--text-dim);
+      }
+
+      .terminal-body {
+        padding: 1.25rem 1rem 1.5rem;
+        line-height: 1.7;
+      }
+
+      h1,
+      h2 {
+        margin: 0 0 0.75rem;
+        font-size: 1.2rem;
+      }
+
+      section + section {
+        margin-top: 1.5rem;
+        padding-top: 1rem;
+        border-top: 1px dashed var(--line);
+      }
+
+      ul {
+        padding-left: 1.2rem;
+        margin: 0.5rem 0 0;
+      }
+
+      a {
+        color: var(--text);
+      }
+
+      a:hover {
+        color: #8dff9c;
+      }
+
+      .prompt::before {
+        content: ">";
+        margin-right: 0.5rem;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="terminal" aria-label="retro terminal homepage">
+      <div class="terminal-header">X-02Y OS v1.0 :: PERSONAL TERMINAL</div>
+      <div class="terminal-body">
+        <section>
+          <h1 class="prompt">你好，我是 X-02Y</h1>
+          <p>
+            一个热爱编程与分享的开发者。这个个人主页采用复古终端风格，记录我的项目、想法和技术探索。
+          </p>
+        </section>
+
+        <section>
+          <h2 class="prompt">个人介绍</h2>
+          <ul>
+            <li>方向：Web 开发 / 自动化 / AI 工具实践</li>
+            <li>关键词：简洁、可靠、持续学习</li>
+            <li>日常：写代码、读技术文章、做小实验</li>
+          </ul>
+        </section>
+
+        <section>
+          <h2 class="prompt">个人博客</h2>
+          <p>最近文章：</p>
+          <ul>
+            <li><a href="#">[2026-07] 从零搭建复古终端风个人主页</a></li>
+            <li><a href="#">[2026-06] 前端性能优化的 5 个实用技巧</a></li>
+            <li><a href="#">[2026-05] 我如何整理个人知识库</a></li>
+          </ul>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>
