@@ -405,6 +405,40 @@ svg.crt-filter{position:absolute;width:0;height:0;pointer-events:none}
   border-bottom:1px dashed var(--line);
 }
 
+/* === LOADING OVERLAY (Chibi Monika) === */
+#loading-overlay{
+  position:absolute;inset:0;
+  background:var(--screen);
+  z-index:45;
+  display:none;
+  align-items:center;
+  justify-content:center;
+  flex-direction:column;
+  gap:.8rem;
+}
+#loading-overlay.active{display:flex}
+#loading-sprite{
+  width:80px;height:80px;
+  object-fit:contain;
+  image-rendering:pixelated;
+  transition:transform .1s;
+}
+#loading-sprite.jump{
+  animation:monika-jump .6s ease-out;
+}
+@keyframes monika-jump{
+  0%{transform:translateY(0)}
+  35%{transform:translateY(-28px)}
+  55%{transform:translateY(-28px)}
+  100%{transform:translateY(0)}
+}
+#loading-text{
+  color:var(--text);
+  font-size:.85rem;
+  letter-spacing:1px;
+  text-shadow:0 0 6px var(--glow);
+}
+
 /* === BOOT SEQUENCE === */
 #boot-overlay{
   position:absolute;inset:0;
@@ -508,6 +542,12 @@ svg.crt-filter{position:absolute;width:0;height:0;pointer-events:none}
   <!-- Boot overlay -->
   <div id="boot-overlay"><div id="boot-text"></div></div>
 
+  <!-- Loading overlay (chibi Monika) -->
+  <div id="loading-overlay">
+    <img id="loading-sprite" src="monika-Q1.png" alt=""/>
+    <div id="loading-text">Loading...</div>
+  </div>
+
   <div id="header">X-02Y OS v1.0 :: PERSONAL TERMINAL</div>
   <div id="body" tabindex="0"></div>
   <div id="footer"></div>
@@ -552,7 +592,7 @@ var FRIEND_LINKS = [];
       blog:       "Blog",
       contact:    "Contact",
       aboutTitle: "About Me",
-      aboutBody:  "Handle  : X-02Y\nFocus   : ML / Scaling Law / Weird Side Projects\nRoutine : Read papers. Slack off.\n\nThis page is one of my projects —\na zero-dependency, pure front-end retro CRT terminal.",
+      aboutBody:  "Handle  : X-02Y\nFocus   : ML / Scaling Law / Weird Side Projects\nRoutine : Read papers. Slack off.",
       blogTitle:  "Blog — Posts",
       noPosts:    "(No posts yet)",
       backHint:   "Press Esc to return",
@@ -578,7 +618,7 @@ var FRIEND_LINKS = [];
       blog:       "个人博客",
       contact:    "联系方式",
       aboutTitle: "个人介绍",
-      aboutBody:  "ID    : X-02Y\n方向  : 机器学习 / Scaling Law / 奇怪小玩意\n日常  : 读论文，摸鱼\n\n这个页面本身就是我的作品之一——\n一个纯前端、零依赖的复古终端个人主页。",
+      aboutBody:  "ID    : X-02Y\n方向  : 机器学习 / Scaling Law / 奇怪小玩意\n日常  : 读论文，摸鱼",
       blogTitle:  "个人博客 — 文章列表",
       noPosts:    "（暂无文章）",
       backHint:   "按 Esc 返回",
@@ -661,6 +701,94 @@ var FRIEND_LINKS = [];
   var blogSearchMode = false;
   var blogSearchQuery = '';
 
+  /* ========== LOADING OVERLAY ========== */
+  var loadingEl = document.getElementById("loading-overlay");
+  var loadingSprite = document.getElementById("loading-sprite");
+  var loadingTextEl = document.getElementById("loading-text");
+  var loadingDots = 0;
+  var loadingInterval = null;
+  var jumpTimeout = null;
+
+  function showLoading() {
+    loadingEl.classList.add("active");
+    loadingDots = 0;
+    loadingSprite.src = "monika-Q1.png";
+    loadingSprite.classList.remove("jump");
+    // Animate dots
+    loadingInterval = setInterval(function() {
+      loadingDots = (loadingDots % 3) + 1;
+      loadingTextEl.textContent = "Loading" + ".".repeat(loadingDots);
+    }, 500);
+    // Chibi jump loop
+    scheduleJump();
+  }
+  function scheduleJump() {
+    jumpTimeout = setTimeout(function() {
+      if (!loadingEl.classList.contains("active")) return;
+      // Switch to jump pose
+      loadingSprite.src = "monika-Q2.png";
+      loadingSprite.classList.add("jump");
+      // After jump animation ends, land and return to standing
+      setTimeout(function() {
+        loadingSprite.classList.remove("jump");
+        setTimeout(function() {
+          loadingSprite.src = "monika-Q1.png";
+          if (loadingEl.classList.contains("active")) scheduleJump();
+        }, 1000);
+      }, 600);
+    }, 1200 + Math.random() * 800);
+  }
+  function hideLoading() {
+    loadingEl.classList.remove("active");
+    if (loadingInterval) { clearInterval(loadingInterval); loadingInterval = null; }
+    if (jumpTimeout) { clearTimeout(jumpTimeout); jumpTimeout = null; }
+  }
+
+  /* ========== URL ROUTING ========== */
+  function postSlug(postMeta) {
+    return postMeta.file.replace(/\.md$/, '');
+  }
+  function updateURL(path) {
+    if (history.pushState && location.pathname !== path) {
+      history.pushState({ path: path }, '', path);
+    }
+  }
+  function findPostBySlug(slug) {
+    for (var i = 0; i < BLOG_POSTS.length; i++) {
+      if (postSlug(BLOG_POSTS[i]) === slug) return BLOG_POSTS[i];
+    }
+    return null;
+  }
+  function handleRoute(pathname) {
+    // /posts/ → blog list
+    if (pathname === '/posts/' || pathname === '/posts') {
+      screens = [];
+      current = mainMenuScreen();
+      current._isMain = true;
+      screens.push(current);
+      current = blogListScreen();
+      render();
+      updateURL('/posts/');
+      return true;
+    }
+    // /posts/<slug>/ → specific post
+    var m = pathname.match(/^\/posts\/([^\/]+)\/?$/);
+    if (m) {
+      var post = findPostBySlug(m[1]);
+      if (post) {
+        screens = [];
+        current = mainMenuScreen();
+        current._isMain = true;
+        screens.push(current);
+        current = blogListScreen();
+        screens.push(current);
+        loadAndShowPost(post);
+        return true;
+      }
+    }
+    return false;
+  }
+
   function pushScreen(screen) {
     screens.push(current);
     current = screen;
@@ -670,6 +798,9 @@ var FRIEND_LINKS = [];
   function popScreen() {
     if (screens.length > 0) {
       current = screens.pop();
+      // Update URL when navigating back
+      if (current && current._isMain) updateURL('/');
+      else if (current && current._isBlogList) updateURL('/posts/');
       render();
     }
   }
@@ -714,6 +845,7 @@ var FRIEND_LINKS = [];
     screens = [];
     current = mainMenuScreen();
     current._isMain = true;
+    updateURL('/');
     render();
   }
 
@@ -781,7 +913,7 @@ var FRIEND_LINKS = [];
       case "Escape":
       case "Backspace":
         e.preventDefault();
-        if (isEasterEgg()) { screens=[]; current=mainMenuScreen(); current._isMain=true; render(); }
+        if (isEasterEgg()) { screens=[]; current=mainMenuScreen(); current._isMain=true; updateURL('/'); render(); }
         else if (current && current._isMain) pushScreen(easterEggScreen());
         else popScreen();
         break;
@@ -824,7 +956,7 @@ var FRIEND_LINKS = [];
       selected: 0,
       items: [
         { label: t("about"),   action: function () { pushScreen(aboutScreen()); } },
-        { label: t("blog"),    action: function () { pushScreen(blogListScreen()); } },
+        { label: t("blog"),    action: function () { pushScreen(blogListScreen()); updateURL('/posts/'); } },
         { label: t("links"),   action: function () { pushScreen(linksScreen()); } },
         { label: t("contact"), action: function () { pushScreen(contactScreen()); } }
       ],
@@ -941,10 +1073,13 @@ var FRIEND_LINKS = [];
 
   /* --- Load and show a blog post --- */
   function loadAndShowPost(postMeta) {
+    showLoading();
+    updateURL('/posts/' + postSlug(postMeta) + '/');
     var url = 'blog/' + postMeta.file;
     var xhr = new XMLHttpRequest();
     xhr.open('GET', url, true);
     xhr.onload = function() {
+      hideLoading();
       if (xhr.status === 200) {
         pushScreen(blogPostScreen(postMeta, xhr.responseText));
       } else {
@@ -952,6 +1087,7 @@ var FRIEND_LINKS = [];
       }
     };
     xhr.onerror = function() {
+      hideLoading();
       pushScreen(blogPostScreen(postMeta, '*Network error loading post.*'));
     };
     xhr.send();
@@ -1092,6 +1228,36 @@ var FRIEND_LINKS = [];
   current._isMain = true;
   screens = [];
   render();
+
+  /* ---------- SPA routing on load ---------- */
+  (function() {
+    // Check for 404.html redirect
+    var spaRoute = sessionStorage.getItem('spa-route');
+    if (spaRoute) {
+      sessionStorage.removeItem('spa-route');
+      handleRoute(spaRoute);
+      return;
+    }
+    // Check current pathname (direct navigation)
+    if (location.pathname !== '/' && location.pathname !== '/index.html') {
+      handleRoute(location.pathname);
+    }
+  })();
+
+  /* ---------- popstate (browser back/forward) ---------- */
+  window.addEventListener('popstate', function() {
+    var path = location.pathname;
+    if (path === '/' || path === '/index.html') {
+      screens = [];
+      current = mainMenuScreen();
+      current._isMain = true;
+      blogSearchMode = false;
+      blogSearchQuery = '';
+      render();
+    } else {
+      handleRoute(path);
+    }
+  });
 })();
 </script>
 </body>
