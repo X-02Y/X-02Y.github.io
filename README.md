@@ -1,14 +1,15 @@
 # X-02Y.github.io
 
-A retro CRT terminal-style personal homepage. Zero dependencies, pure HTML + JS.
+A retro CRT terminal-style personal homepage. Zero build step, static deployment.
 
 ## Project Structure
 
 ```
-index.html          ← Main page (all styles, CRT effects, and logic)
+index.html              ← Main page (styles, CRT effects, terminal logic)
 blog/
-  posts.js          ← Blog post data (add/edit posts here)
-  images/           ← Blog images folder (create as needed)
+  posts.json            ← Blog manifest (list of posts with metadata)
+  2026-07-22-post.md    ← Blog posts as Markdown files
+  images/               ← Blog images folder
 ```
 
 ## Features
@@ -19,7 +20,7 @@ blog/
 - English / 中文 toggle (press `R`)
 - Boot sequence animation
 - Hidden easter egg screen (press `Esc` on the main menu)
-- Blog with optional image support
+- Full Markdown blog with LaTeX math formula support (via marked.js + KaTeX)
 
 ## Keyboard Shortcuts
 
@@ -32,31 +33,24 @@ blog/
 
 ## Adding a Blog Post
 
-Edit `blog/posts.js` and insert a new object **at the beginning** of the `POSTS` array:
+1. Create a `.md` file in the `blog/` directory (e.g. `blog/2026-07-22-my-post.md`)
+2. Add an entry to `blog/posts.json`:
 
-```js
-const POSTS = [
+```json
+[
   {
-    title: "Your Post Title",
-    date:  "2026-07-22",
-    body:  `Your post content in **Markdown** format.
-
-## Subheading
-
-- List item 1
-- List item 2
-
-![image caption](blog/images/photo.png)`
-  },
-  // ... existing posts
-];
+    "file": "2026-07-22-my-post.md",
+    "title": "My Post Title",
+    "date": "2026-07-22"
+  }
+]
 ```
 
 Posts are displayed in array order — put the newest one first.
 
-## Markdown Syntax
+## Markdown Support
 
-The `body` field supports the following Markdown:
+Write standard Markdown in your `.md` files. Full support includes:
 
 | Syntax                  | Result                    |
 |-------------------------|---------------------------|
@@ -73,19 +67,34 @@ The `body` field supports the following Markdown:
 | `[text](url)`          | Hyperlink                 |
 | `![alt](path)`         | Image with caption        |
 | `---`                  | Horizontal rule           |
+| `$E=mc^2$`            | Inline math (LaTeX)       |
+| `$$\sum_{i}x_i$$`     | Block math (LaTeX)        |
 
-## Adding Images
+## Images
 
-1. Place image files in `blog/images/` (create the folder if needed).
-2. Use standard Markdown image syntax in your post body:
+1. Place image files in `blog/images/`
+2. Reference them in Markdown:
 
 ```markdown
-![Screenshot of the terminal](blog/images/screenshot.png)
+![Screenshot](blog/images/screenshot.png)
 ```
 
-- The path is relative to `index.html`
-- The alt text in `[...]` becomes the caption displayed below the image
-- Images are automatically styled with CRT effects (scanlines, desaturation, sepia tint)
+Images are automatically styled with CRT effects (scanlines, desaturation, sepia tint).
+
+## Math Formulas
+
+Use LaTeX syntax with `$...$` for inline and `$$...$$` for display math:
+
+```markdown
+Inline: $E = mc^2$
+
+Block:
+$$
+\int_0^\infty e^{-x^2} dx = \frac{\sqrt{\pi}}{2}
+$$
+```
+
+Rendered via KaTeX for fast, high-quality math typesetting.
 
 ## Deployment
 
