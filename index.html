@@ -883,11 +883,12 @@ var FRIEND_LINKS = [];
       if (action < 0.5) {
         // Walk to a new position
         var maxW = (mascotEl.parentElement ? mascotEl.parentElement.offsetWidth : 300) - 120;
-        mascotX = Math.max(10, Math.min(maxW, mascotX + (Math.random() - 0.5) * 320));
+        var newX = Math.max(10, Math.min(maxW, mascotX + (Math.random() - 0.5) * 320));
+        // Flip based on actual movement direction
+        if (newX > mascotX) mascotEl.classList.remove("flip");
+        else mascotEl.classList.add("flip");
+        mascotX = newX;
         mascotEl.style.left = mascotX + 'px';
-        // Flip based on direction
-        if (Math.random() < 0.5) mascotEl.classList.add("flip");
-        else mascotEl.classList.remove("flip");
       } else if (action < 0.75) {
         // Jump
         mascotImg.src = "/monika-Q2.png";
@@ -1140,6 +1141,10 @@ var FRIEND_LINKS = [];
 
     // Render images with CRT wrapper
     html = html.replace(/<img\s+src="([^"]*)"(?:\s+alt="([^"]*)")?[^>]*\/?>/g, function(m, imgSrc, alt){
+      // Resolve relative paths to /blog/
+      if (imgSrc && !/^(https?:\/\/|\/)/.test(imgSrc)) {
+        imgSrc = '/blog/' + imgSrc.replace(/^\.\//, '');
+      }
       var cap = alt ? '<div class="md-img-cap">[' + alt + ']</div>' : '';
       return '<div class="md-img-wrap"><img src="' + imgSrc + '" alt="' + (alt||'') + '" loading="lazy"/></div>' + cap;
     });
@@ -1292,7 +1297,7 @@ var FRIEND_LINKS = [];
             '<div style="display:flex;gap:1rem;margin-bottom:1rem;align-items:flex-start">' +
               '<img src="monika.png" style="width:90px;height:90px;object-fit:cover;border:2px solid var(--line);filter:brightness(.85) contrast(1.1) saturate(.7) sepia(.15);flex-shrink:0"/>' +
               '<div style="flex:1">' +
-                '<div style="font-size:1.1rem;color:#8dff9c;text-shadow:0 0 8px var(--glow);margin-bottom:.3rem;letter-spacing:2px">[ CLASSIFIED DOSSIER ]</div>' +
+                '<div style="font-size:1.1rem;color:#8dff9c;text-shadow:0 0 8px var(--glow);margin-bottom:.3rem;letter-spacing:2px">[ CLASSIFIED ]</div>' +
                 '<div style="border-bottom:1px dashed var(--line);padding-bottom:.3rem;margin-bottom:.5rem;color:var(--text-dim);font-size:.75rem">LEVEL-\u25ac\u25ac\u25ac // EYES ONLY</div>' +
               '</div>' +
             '</div>' +
