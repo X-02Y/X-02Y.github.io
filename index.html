@@ -439,6 +439,41 @@ svg.crt-filter{position:absolute;width:0;height:0;pointer-events:none}
   text-shadow:0 0 6px var(--glow);
 }
 
+/* === MASCOT (main page chibi) === */
+#mascot{
+  position:absolute;
+  bottom:3.5rem;
+  z-index:16;
+  pointer-events:none;
+  display:none;
+  transition:left 2s ease-in-out;
+}
+#mascot.active{display:block}
+#mascot img{
+  width:52px;height:52px;
+  object-fit:contain;
+  image-rendering:pixelated;
+  filter:brightness(.9) saturate(.7);
+  opacity:.55;
+}
+#mascot.flip img{transform:scaleX(-1)}
+#mascot.hop img{
+  animation:mascot-hop .5s ease-out;
+}
+@keyframes mascot-hop{
+  0%{transform:translateY(0)}
+  40%{transform:translateY(-16px)}
+  100%{transform:translateY(0)}
+}
+#mascot.flip.hop img{
+  animation:mascot-hop-flip .5s ease-out;
+}
+@keyframes mascot-hop-flip{
+  0%{transform:scaleX(-1) translateY(0)}
+  40%{transform:scaleX(-1) translateY(-16px)}
+  100%{transform:scaleX(-1) translateY(0)}
+}
+
 /* === BOOT SEQUENCE === */
 #boot-overlay{
   position:absolute;inset:0;
@@ -544,13 +579,16 @@ svg.crt-filter{position:absolute;width:0;height:0;pointer-events:none}
 
   <!-- Loading overlay (chibi Monika) -->
   <div id="loading-overlay">
-    <img id="loading-sprite" src="monika-Q1.png" alt=""/>
+    <img id="loading-sprite" src="/monika-Q1.png" alt=""/>
     <div id="loading-text">Loading...</div>
   </div>
 
   <div id="header">X-02Y OS v1.0 :: PERSONAL TERMINAL</div>
   <div id="body" tabindex="0"></div>
   <div id="footer"></div>
+
+  <!-- Main page mascot -->
+  <div id="mascot"><img src="/monika-Q1.png" alt=""/></div>
 </div>
 
 <!-- Blog manifest -->
@@ -685,6 +723,14 @@ var FRIEND_LINKS = [];
         bootOverlay.style.opacity = "0";
         setTimeout(function(){
           bootOverlay.style.display = "none";
+          // Route handling after boot completes
+          var spaRoute = sessionStorage.getItem('spa-route');
+          if (spaRoute) {
+            sessionStorage.removeItem('spa-route');
+            handleRoute(spaRoute);
+          } else if (location.pathname !== '/' && location.pathname !== '/index.html') {
+            handleRoute(location.pathname);
+          }
         }, 600);
       }, 400);
     }
@@ -712,7 +758,7 @@ var FRIEND_LINKS = [];
   function showLoading() {
     loadingEl.classList.add("active");
     loadingDots = 0;
-    loadingSprite.src = "monika-Q1.png";
+    loadingSprite.src = "/monika-Q1.png";
     loadingSprite.classList.remove("jump");
     // Animate dots
     loadingInterval = setInterval(function() {
@@ -726,13 +772,13 @@ var FRIEND_LINKS = [];
     jumpTimeout = setTimeout(function() {
       if (!loadingEl.classList.contains("active")) return;
       // Switch to jump pose
-      loadingSprite.src = "monika-Q2.png";
+      loadingSprite.src = "/monika-Q2.png";
       loadingSprite.classList.add("jump");
       // After jump animation ends, land and return to standing
       setTimeout(function() {
         loadingSprite.classList.remove("jump");
         setTimeout(function() {
-          loadingSprite.src = "monika-Q1.png";
+          loadingSprite.src = "/monika-Q1.png";
           if (loadingEl.classList.contains("active")) scheduleJump();
         }, 1000);
       }, 600);
@@ -811,7 +857,53 @@ var FRIEND_LINKS = [];
     if (!current) return;
     body.innerHTML = current.render(current);
     updateFooter();
+    updateMascot();
     body.focus();
+  }
+
+  /* ========== MASCOT (main page chibi) ========== */
+  var mascotEl = document.getElementById("mascot");
+  var mascotImg = mascotEl.querySelector("img");
+  var mascotTimer = null;
+  var mascotX = 40; // current left in px
+
+  function updateMascot() {
+    if (current && current._isMain) {
+      mascotEl.classList.add("active");
+      if (!mascotTimer) startMascotLoop();
+    } else {
+      mascotEl.classList.remove("active");
+      if (mascotTimer) { clearTimeout(mascotTimer); mascotTimer = null; }
+    }
+  }
+  function startMascotLoop() {
+    function tick() {
+      if (!mascotEl.classList.contains("active")) return;
+      var action = Math.random();
+      if (action < 0.5) {
+        // Walk to a new position
+        var maxW = (mascotEl.parentElement ? mascotEl.parentElement.offsetWidth : 300) - 60;
+        mascotX = Math.max(10, Math.min(maxW, mascotX + (Math.random() - 0.5) * 160));
+        mascotEl.style.left = mascotX + 'px';
+        // Flip based on direction
+        if (Math.random() < 0.5) mascotEl.classList.add("flip");
+        else mascotEl.classList.remove("flip");
+      } else if (action < 0.75) {
+        // Jump
+        mascotImg.src = "/monika-Q2.png";
+        mascotEl.classList.add("hop");
+        setTimeout(function() {
+          mascotEl.classList.remove("hop");
+          setTimeout(function() { mascotImg.src = "/monika-Q1.png"; }, 800);
+        }, 500);
+      } else {
+        // Idle flip
+        mascotEl.classList.toggle("flip");
+      }
+      mascotTimer = setTimeout(tick, 2500 + Math.random() * 2000);
+    }
+    mascotEl.style.left = mascotX + 'px';
+    mascotTimer = setTimeout(tick, 1500);
   }
 
   function updateFooter() {
@@ -1074,14 +1166,14 @@ var FRIEND_LINKS = [];
   /* --- Load and show a blog post --- */
   function loadAndShowPost(postMeta) {
     showLoading();
-    updateURL('/posts/' + postSlug(postMeta) + '/');
-    var url = 'blog/' + postMeta.file;
+    var url = '/blog/' + postMeta.file;
     var xhr = new XMLHttpRequest();
     xhr.open('GET', url, true);
     xhr.onload = function() {
       hideLoading();
       if (xhr.status === 200) {
         pushScreen(blogPostScreen(postMeta, xhr.responseText));
+        updateURL('/posts/' + postSlug(postMeta) + '/');
       } else {
         pushScreen(blogPostScreen(postMeta, '*Failed to load post.*'));
       }
@@ -1151,7 +1243,7 @@ var FRIEND_LINKS = [];
     var w = window.open('about:blank', '_blank');
     if (!w) return;
     w.document.title = postMeta.title;
-    var url = 'blog/' + postMeta.file;
+    var url = '/blog/' + postMeta.file;
     var xhr = new XMLHttpRequest();
     xhr.open('GET', url, true);
     xhr.onload = function() {
@@ -1228,21 +1320,6 @@ var FRIEND_LINKS = [];
   current._isMain = true;
   screens = [];
   render();
-
-  /* ---------- SPA routing on load ---------- */
-  (function() {
-    // Check for 404.html redirect
-    var spaRoute = sessionStorage.getItem('spa-route');
-    if (spaRoute) {
-      sessionStorage.removeItem('spa-route');
-      handleRoute(spaRoute);
-      return;
-    }
-    // Check current pathname (direct navigation)
-    if (location.pathname !== '/' && location.pathname !== '/index.html') {
-      handleRoute(location.pathname);
-    }
-  })();
 
   /* ---------- popstate (browser back/forward) ---------- */
   window.addEventListener('popstate', function() {
