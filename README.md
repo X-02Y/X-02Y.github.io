@@ -39,10 +39,14 @@ const POSTS = [
   {
     title: "Your Post Title",
     date:  "2026-07-22",
-    body:  `Your post content here.
+    body:  `Your post content in **Markdown** format.
 
-Multi-line text is supported.
-Use blank lines to separate paragraphs.`
+## Subheading
+
+- List item 1
+- List item 2
+
+![image caption](blog/images/photo.png)`
   },
   // ... existing posts
 ];
@@ -50,27 +54,38 @@ Use blank lines to separate paragraphs.`
 
 Posts are displayed in array order — put the newest one first.
 
-## Adding Images to a Post
+## Markdown Syntax
 
-1. Place your image files in `blog/images/` (create the folder if it doesn't exist).
-2. Add an `images` array to the post object:
+The `body` field supports the following Markdown:
 
-```js
-{
-  title: "Post with Images",
-  date:  "2026-07-22",
-  body:  `Some text content...`,
-  images: [
-    { src: "blog/images/screenshot.png", alt: "Screenshot description" },
-    { src: "blog/images/demo.jpg",       alt: "Demo result" }
-  ]
-}
+| Syntax                  | Result                    |
+|-------------------------|---------------------------|
+| `# Heading`            | H1 heading                |
+| `## Heading`           | H2 heading                |
+| `### Heading`          | H3 heading                |
+| `**bold**`             | **Bold** text             |
+| `*italic*`             | *Italic* text             |
+| `` `code` ``           | Inline code               |
+| ```` ``` ````          | Code block (fenced)       |
+| `- item`               | Unordered list            |
+| `1. item`              | Ordered list              |
+| `> quote`              | Blockquote                |
+| `[text](url)`          | Hyperlink                 |
+| `![alt](path)`         | Image with caption        |
+| `---`                  | Horizontal rule           |
+
+## Adding Images
+
+1. Place image files in `blog/images/` (create the folder if needed).
+2. Use standard Markdown image syntax in your post body:
+
+```markdown
+![Screenshot of the terminal](blog/images/screenshot.png)
 ```
 
-- `src` — path to the image (relative to `index.html`)
-- `alt` — caption text displayed below the image (also used as alt text)
-- `images` is optional; omit it for text-only posts
-- Images are automatically styled to match the CRT aesthetic (scanline overlay, desaturation, sepia tint)
+- The path is relative to `index.html`
+- The alt text in `[...]` becomes the caption displayed below the image
+- Images are automatically styled with CRT effects (scanlines, desaturation, sepia tint)
 
 ## Deployment
 

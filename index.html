@@ -285,25 +285,80 @@ svg.crt-filter{position:absolute;width:0;height:0;pointer-events:none}
   opacity:.6;
 }
 
-/* Blog post images (CRT styled) */
-.post-images{
+/* Blog post markdown content */
+.md-content{
+  line-height:1.7;
+  word-wrap:break-word;
+}
+.md-content h1,.md-content h2,.md-content h3{
+  color:var(--text);
+  margin:1rem 0 .5rem;
+  text-shadow:0 0 6px var(--glow);
+}
+.md-content h1{font-size:1.1rem;border-bottom:1px dashed var(--line);padding-bottom:.3rem}
+.md-content h2{font-size:1rem}
+.md-content h3{font-size:.9rem}
+.md-content p{margin:.5rem 0}
+.md-content strong{color:#8dff9c;text-shadow:0 0 4px var(--glow)}
+.md-content em{color:var(--text-dim);font-style:italic}
+.md-content code{
+  background:rgba(57,217,78,.08);
+  border:1px solid var(--line);
+  padding:.1rem .3rem;
+  font-size:.85em;
+  border-radius:2px;
+}
+.md-content pre{
+  background:rgba(0,0,0,.4);
+  border:1px solid var(--line);
+  padding:.6rem .8rem;
+  margin:.6rem 0;
+  overflow-x:auto;
+  font-size:.82rem;
+  line-height:1.5;
+}
+.md-content pre code{
+  background:none;
+  border:none;
+  padding:0;
+}
+.md-content ul,.md-content ol{
+  padding-left:1.5rem;
+  margin:.4rem 0;
+}
+.md-content li{margin:.2rem 0}
+.md-content a{
+  color:#8dff9c;
+  text-decoration:underline;
+  text-underline-offset:2px;
+}
+.md-content blockquote{
+  border-left:3px solid var(--line);
+  padding-left:.8rem;
+  color:var(--text-dim);
+  margin:.5rem 0;
+  font-style:italic;
+}
+.md-content hr{
+  border:none;
+  border-top:1px dashed var(--line);
   margin:.8rem 0;
 }
-.post-img-wrap{
+/* Markdown images (CRT styled) */
+.md-content .md-img-wrap{
   margin:.6rem 0;
   position:relative;
-  display:inline-block;
+  display:block;
   max-width:100%;
 }
-.post-img-wrap img{
+.md-content .md-img-wrap img{
   max-width:100%;
   height:auto;
   display:block;
   filter:brightness(.85) contrast(1.1) saturate(.7) sepia(.15);
   border:1px solid var(--line);
-  image-rendering:auto;
 }
-.post-img-wrap::after{
+.md-content .md-img-wrap::after{
   content:"";
   position:absolute;inset:0;
   pointer-events:none;
@@ -316,7 +371,7 @@ svg.crt-filter{position:absolute;width:0;height:0;pointer-events:none}
   );
   mix-blend-mode:multiply;
 }
-.post-img-caption{
+.md-content .md-img-cap{
   color:var(--text-dim);
   font-size:.75rem;
   margin-top:.2rem;
@@ -582,9 +637,9 @@ svg.crt-filter{position:absolute;width:0;height:0;pointer-events:none}
       parts.push(t("nav"));
       parts.push(t("enter"));
     }
-    if (screens.length > 1) {
+    if (isEasterEgg() || screens.length > 0) {
       parts.push(t("back"));
-    } else if (screens.length > 0) {
+    } else if (current && current._isMain) {
       parts.push("Esc ?");
     }
     parts.push(t("langHint"));
@@ -595,8 +650,9 @@ svg.crt-filter{position:absolute;width:0;height:0;pointer-events:none}
   function toggleLang(){
     lang = (lang === "en") ? "zh" : "en";
     screens = [];
-    current = easterEggScreen();
-    pushScreen(mainMenuScreen());
+    current = mainMenuScreen();
+    current._isMain = true;
+    render();
   }
 
   /* ---------- keyboard ---------- */
@@ -635,11 +691,12 @@ svg.crt-filter{position:absolute;width:0;height:0;pointer-events:none}
         if (isEasterEgg()) {
           // From easter egg, go back to main menu
           screens = [];
-          current = easterEggScreen();
-          pushScreen(mainMenuScreen());
-        } else if (screens.length > 0 && screens[screens.length-1] && screens[screens.length-1]._egg) {
-          // From main menu, go to easter egg
-          popScreen();
+          current = mainMenuScreen();
+          current._isMain = true;
+          render();
+        } else if (current && current._isMain) {
+          // From main menu, show easter egg
+          pushScreen(easterEggScreen());
         } else {
           popScreen();
         }
@@ -733,30 +790,139 @@ svg.crt-filter{position:absolute;width:0;height:0;pointer-events:none}
     };
   }
 
+  /* ========== Markdown Parser ========== */
+  function renderMarkdown(src) {
+    // Sanitize HTML entities first
+    src = src.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+    // Code blocks (``` ... ```)
+    src = src.replace(/```(\w*)\n([\s\S]*?)```/g, function(m, lang, code){
+      return '<pre><code>' + code.replace(/\n$/, '') + '</code></pre>';
+    });
+
+    // Split into lines for block processing
+    var lines = src.split('\n');
+    var html = '';
+    var inList = false;
+    var listType = '';
+    var inParagraph = false;
+
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i];
+
+      // Skip if inside a pre block (already handled)
+      if (line.indexOf('<pre>') !== -1) {
+        if (inParagraph) { html += '</p>'; inParagraph = false; }
+        if (inList) { html += '</' + listType + '>'; inList = false; }
+        // Gather the whole pre block
+        html += line;
+        while (i < lines.length - 1 && lines[i].indexOf('</pre>') === -1) {
+          i++;
+          html += '\n' + lines[i];
+        }
+        html += '\n';
+        continue;
+      }
+
+      // Headings
+      var hMatch = line.match(/^(#{1,3})\s+(.*)$/);
+      if (hMatch) {
+        if (inParagraph) { html += '</p>'; inParagraph = false; }
+        if (inList) { html += '</' + listType + '>'; inList = false; }
+        var lvl = hMatch[1].length;
+        html += '<h' + lvl + '>' + inlineMarkdown(hMatch[2]) + '</h' + lvl + '>\n';
+        continue;
+      }
+
+      // Horizontal rule
+      if (/^(---|\_\_\_|\*\*\*)\s*$/.test(line)) {
+        if (inParagraph) { html += '</p>'; inParagraph = false; }
+        if (inList) { html += '</' + listType + '>'; inList = false; }
+        html += '<hr/>\n';
+        continue;
+      }
+
+      // Blockquote
+      if (/^&gt;\s?(.*)$/.test(line)) {
+        if (inParagraph) { html += '</p>'; inParagraph = false; }
+        if (inList) { html += '</' + listType + '>'; inList = false; }
+        var bq = line.replace(/^&gt;\s?/, '');
+        html += '<blockquote>' + inlineMarkdown(bq) + '</blockquote>\n';
+        continue;
+      }
+
+      // Unordered list
+      var ulMatch = line.match(/^\s*[-*+]\s+(.*)$/);
+      if (ulMatch) {
+        if (inParagraph) { html += '</p>'; inParagraph = false; }
+        if (!inList || listType !== 'ul') {
+          if (inList) html += '</' + listType + '>';
+          html += '<ul>'; inList = true; listType = 'ul';
+        }
+        html += '<li>' + inlineMarkdown(ulMatch[1]) + '</li>\n';
+        continue;
+      }
+
+      // Ordered list
+      var olMatch = line.match(/^\s*\d+\.\s+(.*)$/);
+      if (olMatch) {
+        if (inParagraph) { html += '</p>'; inParagraph = false; }
+        if (!inList || listType !== 'ol') {
+          if (inList) html += '</' + listType + '>';
+          html += '<ol>'; inList = true; listType = 'ol';
+        }
+        html += '<li>' + inlineMarkdown(olMatch[1]) + '</li>\n';
+        continue;
+      }
+
+      // Close list if not a list item
+      if (inList) { html += '</' + listType + '>'; inList = false; }
+
+      // Empty line = paragraph break
+      if (line.trim() === '') {
+        if (inParagraph) { html += '</p>\n'; inParagraph = false; }
+        continue;
+      }
+
+      // Regular text → paragraph
+      if (!inParagraph) {
+        html += '<p>'; inParagraph = true;
+      } else {
+        html += '<br/>';
+      }
+      html += inlineMarkdown(line);
+    }
+    if (inParagraph) html += '</p>';
+    if (inList) html += '</' + listType + '>';
+    return html;
+  }
+
+  function inlineMarkdown(s) {
+    // Images: ![alt](src)
+    s = s.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, function(m, alt, src){
+      var cap = alt ? '<div class="md-img-cap">[' + alt + ']</div>' : '';
+      return '<div class="md-img-wrap"><img src="' + src + '" alt="' + alt + '" loading="lazy"/></div>' + cap;
+    });
+    // Links: [text](url)
+    s = s.replace(/\[([^\]]*)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+    // Bold: **text**
+    s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+    // Italic: *text*
+    s = s.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+    // Inline code: `code`
+    s = s.replace(/`([^`]+)`/g, '<code>$1</code>');
+    return s;
+  }
+
   /* --- Blog Post --- */
   function blogPostScreen(post) {
     return {
       selected: 0,
       items: [],
       render: function () {
-        var imgHTML = "";
-        if (post.images && post.images.length) {
-          imgHTML = '<div class="post-images">';
-          for (var i = 0; i < post.images.length; i++) {
-            var img = post.images[i];
-            imgHTML += '<div class="post-img-wrap">';
-            imgHTML += '<img src="' + escHTML(img.src) + '" alt="' + escHTML(img.alt || '') + '" loading="lazy"/>';
-            imgHTML += '</div>';
-            if (img.alt) {
-              imgHTML += '<div class="post-img-caption">[' + escHTML(img.alt) + ']</div>';
-            }
-          }
-          imgHTML += '</div>';
-        }
         return '<div class="section-title">' + escHTML(post.title) + '</div>\n' +
           '<div style="color:var(--text-dim);margin-bottom:.75rem">' + escHTML(post.date) + '</div>\n' +
-          '<div class="content-block">' + escHTML(post.body) + '</div>' +
-          imgHTML +
+          '<div class="md-content">' + renderMarkdown(post.body) + '</div>' +
           '<div class="back-hint">' + escHTML(t("backHint")) + '</div>';
       }
     };
@@ -795,8 +961,10 @@ svg.crt-filter{position:absolute;width:0;height:0;pointer-events:none}
   }
 
   /* ---------- boot ---------- */
-  current = easterEggScreen();
-  pushScreen(mainMenuScreen());
+  current = mainMenuScreen();
+  current._isMain = true;
+  screens = [];
+  render();
 })();
 </script>
 </body>
