@@ -1045,15 +1045,20 @@ var FRIEND_LINKS = [];
 
   /* --- Easter Egg --- */
   function easterEggScreen() {
-    var jm = 'Jͤ̀҉̷͍̺̟̳͔̞u̸̙̳͂̿͆ͯ̋̒̇ͨ͟͠ś̳͕͖̬̮̳͋̄t̨̥͖͕̃͌̉̈ͮ̿ ̷͇̾ͬ̋M͚̝̘̞̯̦̌̂͑ͤ̓ͭ̀o͒̌̑̒̎͊͆ͬͬ҉̩̥͎n͖̻̜̰̪ͦͣ͐́͆̀̚ì̙̝ͪ͞k̶̴̺͕͓̹̱͚̪̍ͫ͂̇ͬ̑̉̓̍a̱̋ͦ͗̌̌̊͊̊́';
+    var jm = 'Jͤ̀҉̷͍̺̟̳͔̞u̸̙̳͂̿͆ͯ̋̒̇ͨ͟͠ś̳͕͖̬̮̳͋̄t̨̥͖͕̃͌̉̈ͮ̿ ̷͇̾ͬ̋M͚̝̘̞̯̦̌̂͑ͤ̓ͭ̀o͒̌̑̒̎͊͆ͬͬ҉̩̥͎n͖̻̜̰̪ͦͣ͐́͆̀̚ì̙̝ͪ͞k̶̴̺͕͓̹̱͚̪̍ͫ͂̇ͬ̑̉̓̍a̱̋ͦ͗̌̌̊͊̊́.';
+    var bgLine = (jm+' ').repeat(6) + '\n';
+    var bgText = bgLine.repeat(14);
     var warn = 'WARNING: modification or deletion on `monika.chr` may \u25ac\u25ac\u25ac\u25ac\u25ac\u25ac\u25ac\u25ac\u25ac\u25ac\u25ac\u25ac\u25ac' + jm + jm + jm + jm + jm + jm + jm;
     return {
       _egg: true,
       selected: 0,
       items: [],
       render: function () {
-        return '<div style="position:relative;width:100%;min-height:88vh;overflow:hidden;' +
-          'background:url(background.png) center/cover no-repeat;border-radius:4px">' +
+        return '<div style="position:relative;width:100%;min-height:88vh;overflow:hidden">' +
+          /* zalgo text background layer */
+          '<div style="position:absolute;inset:0;overflow:hidden;white-space:pre-wrap;word-break:break-all;' +
+            'font-size:2.6rem;line-height:1.4;color:var(--text);opacity:.07;pointer-events:none;z-index:0;' +
+            'text-shadow:0 0 12px var(--glow)">' + bgText + '</div>' +
           /* dossier card */
           '<div style="position:relative;z-index:1;padding:1.5rem;max-width:38em">' +
             '<div style="display:flex;gap:1rem;margin-bottom:1rem;align-items:flex-start">' +
