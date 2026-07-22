@@ -546,13 +546,13 @@ var FRIEND_LINKS = [];
       back:       "Esc Back",
       langHint:   "R Toggle 中文",
       welcome:    "Welcome to X-02Y's Terminal",
-      intro:      "Developer. Tinkerer. Minimalist.\nDocumenting projects, ideas, and technical explorations.",
+      intro:      "System ready. Blog entries: %n%",
       mainMenu:   "Main Menu",
       about:      "About Me",
       blog:       "Blog",
       contact:    "Contact",
       aboutTitle: "About Me",
-      aboutBody:  "Handle  : X-02Y\nFocus   : Web Dev / Automation / AI Tooling\nValues  : Simplicity. Reliability. Continuous learning.\nRoutine : Write code. Read docs. Run experiments.\n\nThis page is one of my projects —\na zero-dependency, pure front-end retro CRT terminal.",
+      aboutBody:  "Handle  : X-02Y\nFocus   : ML / Scaling Law / Weird Side Projects\nRoutine : Read papers. Slack off.\n\nThis page is one of my projects —\na zero-dependency, pure front-end retro CRT terminal.",
       blogTitle:  "Blog — Posts",
       noPosts:    "(No posts yet)",
       backHint:   "Press Esc to return",
@@ -572,13 +572,13 @@ var FRIEND_LINKS = [];
       back:       "Esc 返回",
       langHint:   "R Toggle English",
       welcome:    "欢迎来到 X-02Y 的个人终端",
-      intro:      "一个热爱编程与分享的开发者。\n在这里记录项目、想法和技术探索。",
+      intro:      "系统就绪。博客数 %n%",
       mainMenu:   "主菜单",
       about:      "个人介绍",
       blog:       "个人博客",
       contact:    "联系方式",
       aboutTitle: "个人介绍",
-      aboutBody:  "ID    : X-02Y\n方向  : Web 开发 / 自动化 / AI 工具实践\n关键词: 简洁、可靠、持续学习\n日常  : 写代码、读技术文章、做小实验\n\n这个页面本身就是我的作品之一——\n一个纯前端、零依赖的复古终端个人主页。",
+      aboutBody:  "ID    : X-02Y\n方向  : 机器学习 / Scaling Law / 奇怪小玩意\n日常  : 读论文，摸鱼\n\n这个页面本身就是我的作品之一——\n一个纯前端、零依赖的复古终端个人主页。",
       blogTitle:  "个人博客 — 文章列表",
       noPosts:    "（暂无文章）",
       backHint:   "按 Esc 返回",
@@ -830,7 +830,7 @@ var FRIEND_LINKS = [];
       ],
       render: function (self) {
         return '<div class="section-title">' + escHTML(t("welcome")) + '<span class="cursor">_</span></div>\n' +
-          '<div class="content-block">' + escHTML(t("intro")) + '</div>\n\n' +
+          '<div class="content-block">' + escHTML(t("intro").replace('%n%', (BLOG_POSTS||[]).length)) + '</div>\n\n' +
           '<div class="section-title">' + escHTML(t("mainMenu")) + '</div>\n' +
           menuHTML(self.items, self.selected);
       }
