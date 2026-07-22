@@ -1,147 +1,276 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>X-02Y | 个人主页</title>
+<title>X-02Y | Terminal</title>
 <style>
 :root {
-  --bg: #020402;
-  --screen: #040a04;
-  --text: #4ddc60;
-  --text-dim: #1f9932;
-  --highlight: #0c2e0e;
-  --line: #1a5e1f;
+  --bg: #010301;
+  --screen: #020802;
+  --text: #39d94e;
+  --text-dim: #1b8a2c;
+  --highlight: #0a2a0c;
+  --line: #185a1d;
+  --glow: rgba(57,217,78,.6);
+  --glow-soft: rgba(57,217,78,.15);
 }
 *{box-sizing:border-box;margin:0;padding:0}
+
 body{
   min-height:100vh;
-  background:radial-gradient(circle at center,#081408,var(--bg) 60%);
+  background:#000;
   color:var(--text);
-  font-family:"Courier New",Monaco,monospace;
+  font-family:"Courier New",Monaco,"Lucida Console",monospace;
   display:flex;justify-content:center;align-items:center;
   padding:2rem 1rem;
-  line-height:1.6;
-}
-
-/* CRT outer bezel */
-#terminal{
-  position:relative;
-  width:min(920px,100%);
-  border:4px solid #1a3a1c;
-  border-radius:18px;
-  background:var(--screen);
-  box-shadow:
-    0 0 60px rgba(77,220,96,.15),
-    0 0 4px rgba(77,220,96,.4),
-    inset 0 0 80px rgba(0,0,0,.9);
-  display:flex;flex-direction:column;
-  min-height:70vh;
+  line-height:1.65;
   overflow:hidden;
 }
 
-/* Scanline overlay */
-#terminal::before{
+/* === CRT MONITOR SHELL === */
+#monitor{
+  position:relative;
+  width:min(960px,100%);
+  padding:28px 26px 32px;
+  border-radius:26px;
+  background:linear-gradient(145deg,#1a1a1a 0%,#0d0d0d 50%,#111 100%);
+  box-shadow:
+    0 8px 60px rgba(0,0,0,.9),
+    inset 0 1px 0 rgba(255,255,255,.05),
+    0 0 80px rgba(57,217,78,.06);
+}
+
+/* Power LED */
+#monitor::before{
   content:"";
   position:absolute;
-  inset:0;
+  bottom:12px; right:36px;
+  width:8px;height:8px;
+  border-radius:50%;
+  background:#2f2;
+  box-shadow:0 0 6px #2f2, 0 0 14px #2f2;
+  animation:led-pulse 2s ease-in-out infinite;
+}
+@keyframes led-pulse{
+  0%,100%{opacity:.7;box-shadow:0 0 6px #2f2}
+  50%{opacity:1;box-shadow:0 0 6px #2f2, 0 0 18px #2f2}
+}
+
+/* === CRT SCREEN (curved glass) === */
+#terminal{
+  position:relative;
+  border-radius:12px;
+  background:var(--screen);
+  box-shadow:
+    inset 0 0 100px rgba(0,0,0,.95),
+    inset 0 0 30px rgba(0,0,0,.6),
+    0 0 2px rgba(57,217,78,.5);
+  display:flex;flex-direction:column;
+  min-height:68vh;
+  overflow:hidden;
+  /* CRT barrel distortion */
+  transform: perspective(800px) rotateX(0.4deg);
+  animation:crt-jitter 0.1s infinite;
+}
+
+/* ── Scanline overlay ── */
+#terminal::before{
+  content:"";
+  position:absolute;inset:0;
   background:repeating-linear-gradient(
     to bottom,
     transparent 0px,
-    transparent 2px,
-    rgba(0,0,0,.35) 2px,
-    rgba(0,0,0,.35) 4px
+    transparent 1px,
+    rgba(0,0,0,.45) 1px,
+    rgba(0,0,0,.45) 3px
   );
   pointer-events:none;
   z-index:10;
+  border-radius:12px;
 }
 
-/* CRT flicker + slight warp */
+/* ── RGB sub-pixel columns ── */
 #terminal::after{
   content:"";
-  position:absolute;
-  inset:0;
-  background:linear-gradient(
-    to bottom,
-    rgba(18,255,50,.02) 0%,
-    transparent 5%,
-    transparent 95%,
-    rgba(18,255,50,.02) 100%
+  position:absolute;inset:0;
+  background:repeating-linear-gradient(
+    to right,
+    rgba(255,0,0,.03) 0px,
+    rgba(0,255,0,.03) 1px,
+    rgba(0,0,255,.03) 2px,
+    transparent 3px
   );
   pointer-events:none;
   z-index:11;
-  animation:flicker 0.15s infinite alternate;
-}
-@keyframes flicker{
-  0%{opacity:1}
-  100%{opacity:.96}
+  border-radius:12px;
 }
 
-/* Screen noise grain overlay */
-#terminal .noise-overlay{
-  position:absolute;
-  inset:0;
+/* ── Animated noise grain (canvas-driven) ── */
+#noise-canvas{
+  position:absolute;inset:0;
+  width:100%;height:100%;
   pointer-events:none;
   z-index:9;
-  opacity:.04;
-  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity:.07;
+  mix-blend-mode:screen;
+  border-radius:12px;
 }
 
-/* Vignette edge darkening for CRT effect */
-#terminal .vignette{
-  position:absolute;
-  inset:0;
+/* ── Static noise texture fallback ── */
+.noise-overlay{
+  position:absolute;inset:0;
   pointer-events:none;
   z-index:8;
-  background:radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.7) 100%);
+  opacity:.05;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='5' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  border-radius:12px;
+  animation:noise-shift .08s steps(3) infinite;
+}
+@keyframes noise-shift{
+  0%{transform:translate(0,0)}
+  33%{transform:translate(-1px,1px)}
+  66%{transform:translate(1px,-1px)}
+  100%{transform:translate(0,0)}
 }
 
+/* ── Vignette (CRT edge darkening) ── */
+.vignette{
+  position:absolute;inset:0;
+  pointer-events:none;
+  z-index:7;
+  background:radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,.85) 100%);
+  border-radius:12px;
+}
+
+/* ── Screen reflection / glare ── */
+.screen-glare{
+  position:absolute;
+  top:-20%;left:-20%;
+  width:140%;height:60%;
+  pointer-events:none;
+  z-index:13;
+  background:radial-gradient(ellipse at 30% 20%, rgba(255,255,255,.03) 0%, transparent 60%);
+  transform:rotate(-8deg);
+}
+
+/* ── Horizontal sweep scanline ── */
+.scanline-sweep{
+  position:absolute;
+  top:0;left:0;right:0;
+  height:4px;
+  background:linear-gradient(to bottom,
+    transparent,
+    rgba(57,217,78,.08),
+    rgba(57,217,78,.12),
+    rgba(57,217,78,.08),
+    transparent
+  );
+  pointer-events:none;
+  z-index:12;
+  animation:sweep 3.5s linear infinite;
+}
+@keyframes sweep{
+  0%{top:-4px}
+  100%{top:100%}
+}
+
+/* ── Phosphor afterglow / bloom ── */
+.phosphor-bloom{
+  position:absolute;inset:0;
+  pointer-events:none;
+  z-index:6;
+  background:radial-gradient(ellipse at center, rgba(57,217,78,.03) 0%, transparent 70%);
+  border-radius:12px;
+  animation:bloom-pulse 4s ease-in-out infinite;
+}
+@keyframes bloom-pulse{
+  0%,100%{opacity:.6}
+  50%{opacity:1}
+}
+
+/* ── Screen jitter / flicker ── */
+@keyframes crt-jitter{
+  0%{transform:perspective(800px) rotateX(0.4deg) translate(0,0)}
+  20%{transform:perspective(800px) rotateX(0.4deg) translate(0.3px,0)}
+  40%{transform:perspective(800px) rotateX(0.4deg) translate(-0.2px,0.2px)}
+  60%{transform:perspective(800px) rotateX(0.4deg) translate(0.2px,-0.1px)}
+  80%{transform:perspective(800px) rotateX(0.4deg) translate(-0.3px,0)}
+  100%{transform:perspective(800px) rotateX(0.4deg) translate(0,0)}
+}
+
+/* ── Chromatic aberration on text ── */
+@keyframes chromatic-shift{
+  0%{text-shadow:
+    -0.6px 0 rgba(255,0,0,.25),
+    0.6px 0 rgba(0,100,255,.25),
+    0 0 5px var(--glow),
+    0 0 15px var(--glow-soft)}
+  50%{text-shadow:
+    -0.8px 0 rgba(255,0,0,.3),
+    0.8px 0 rgba(0,100,255,.3),
+    0 0 6px var(--glow),
+    0 0 18px var(--glow-soft)}
+  100%{text-shadow:
+    -0.6px 0 rgba(255,0,0,.25),
+    0.6px 0 rgba(0,100,255,.25),
+    0 0 5px var(--glow),
+    0 0 15px var(--glow-soft)}
+}
+
+/* === CONTENT AREAS === */
 #header{
   position:relative;
-  z-index:5;
-  padding:.75rem 1rem;
-  border-bottom:3px solid var(--line);
+  z-index:15;
+  padding:.75rem 1.2rem;
+  border-bottom:2px solid var(--line);
   color:var(--text-dim);
-  font-size:.85rem;
-  text-shadow:0 0 6px rgba(77,220,96,.5);
-  letter-spacing:1px;
+  font-size:.82rem;
+  letter-spacing:2px;
+  animation:chromatic-shift 3s ease-in-out infinite;
 }
 #body{
   position:relative;
-  z-index:5;
+  z-index:15;
   flex:1;
-  padding:1.25rem 1rem 1.5rem;
+  padding:1.25rem 1.2rem 1.5rem;
   overflow-y:auto;
   outline:none;
+  animation:chromatic-shift 3s ease-in-out infinite;
 }
 #footer{
   position:relative;
-  z-index:5;
-  padding:.5rem 1rem;
-  border-top:3px solid var(--line);
+  z-index:15;
+  padding:.5rem 1.2rem;
+  border-top:2px solid var(--line);
   color:var(--text-dim);
-  font-size:.8rem;
-  text-shadow:0 0 4px rgba(77,220,96,.4);
+  font-size:.78rem;
+  animation:chromatic-shift 3s ease-in-out infinite;
 }
 
-/* Text glow for retro phosphor look */
-#body, #header, #footer{
-  text-shadow:0 0 5px rgba(77,220,96,.6), 0 0 10px rgba(77,220,96,.2);
-}
+/* Scrollbar styling */
+#body::-webkit-scrollbar{width:4px}
+#body::-webkit-scrollbar-track{background:transparent}
+#body::-webkit-scrollbar-thumb{background:var(--text-dim);border-radius:2px}
 
-/* Menu items */
+/* === MENU === */
 .menu-item{
   padding:.4rem .6rem;
   cursor:pointer;
   white-space:pre;
   border-left:3px solid transparent;
   transition:none;
+  position:relative;
 }
 .menu-item.selected{
   background:var(--highlight);
   color:#8dff9c;
   border-left:3px solid var(--text);
-  text-shadow:0 0 8px rgba(141,255,156,.7);
+  text-shadow:
+    -0.8px 0 rgba(255,0,0,.35),
+    0.8px 0 rgba(0,100,255,.35),
+    0 0 10px rgba(141,255,156,.8),
+    0 0 20px rgba(141,255,156,.3);
 }
 .menu-item::before{
   content:"  ";
@@ -151,9 +280,12 @@ body{
   content:"▸ ";
 }
 
-/* Blinking cursor after title */
+/* Blinking cursor */
 @keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
-.cursor{animation:blink 1s step-end infinite}
+.cursor{
+  animation:blink 1s step-end infinite;
+  text-shadow:0 0 8px var(--glow);
+}
 
 /* Content blocks */
 .section-title{
@@ -162,8 +294,8 @@ body{
   border-bottom:2px dashed var(--line);
   padding-bottom:.4rem;
   text-transform:uppercase;
-  letter-spacing:2px;
-  font-size:.9rem;
+  letter-spacing:3px;
+  font-size:.85rem;
 }
 .content-block{
   white-space:pre-wrap;
@@ -173,49 +305,164 @@ body{
 .back-hint{
   margin-top:1rem;
   color:var(--text-dim);
-  font-size:.85rem;
-  opacity:.7;
+  font-size:.82rem;
+  opacity:.6;
 }
 
-/* Horizontal scanline sweep animation */
-.scanline-sweep{
+/* === BOOT SEQUENCE === */
+#boot-overlay{
+  position:absolute;inset:0;
+  background:var(--screen);
+  z-index:50;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex-direction:column;
+  font-size:.85rem;
+  color:var(--text-dim);
+  border-radius:12px;
+  animation:chromatic-shift 3s ease-in-out infinite;
+}
+#boot-text{
+  white-space:pre-wrap;
+  text-align:left;
+  max-width:80%;
+  line-height:1.8;
+}
+
+/* Horizontal tear / glitch band */
+.glitch-band{
   position:absolute;
-  top:0;left:0;right:0;
-  height:3px;
-  background:rgba(77,220,96,.08);
+  left:0;right:0;
+  height:2px;
+  background:rgba(57,217,78,.15);
+  pointer-events:none;
+  z-index:14;
+  opacity:0;
+  animation:glitch-appear 8s ease-in-out infinite;
+}
+.glitch-band:nth-child(10){top:23%;animation-delay:0s}
+.glitch-band:nth-child(11){top:67%;animation-delay:3s}
+@keyframes glitch-appear{
+  0%,92%,100%{opacity:0;transform:scaleX(1)}
+  94%{opacity:1;transform:scaleX(1.02) translateX(2px)}
+  96%{opacity:.5;transform:scaleX(0.98) translateX(-1px)}
+  98%{opacity:1;transform:scaleX(1.01) translateX(1px)}
+}
+
+/* Interlace flicker */
+.interlace{
+  position:absolute;inset:0;
   pointer-events:none;
   z-index:12;
-  animation:sweep 4s linear infinite;
+  background:repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 3px,
+    rgba(57,217,78,.015) 3px,
+    rgba(57,217,78,.015) 6px
+  );
+  border-radius:12px;
+  animation:interlace-flick .5s steps(2) infinite;
 }
-@keyframes sweep{
-  0%{top:0}
-  100%{top:100%}
+@keyframes interlace-flick{
+  0%{transform:translateY(0)}
+  100%{transform:translateY(3px)}
 }
 </style>
 </head>
 <body>
 
+<div id="monitor">
 <div id="terminal">
+  <!-- CRT effect layers -->
+  <canvas id="noise-canvas"></canvas>
   <div class="noise-overlay"></div>
   <div class="vignette"></div>
+  <div class="phosphor-bloom"></div>
+  <div class="screen-glare"></div>
   <div class="scanline-sweep"></div>
+  <div class="interlace"></div>
+  <div class="glitch-band"></div>
+  <div class="glitch-band"></div>
+
+  <!-- Boot overlay -->
+  <div id="boot-overlay"><div id="boot-text"></div></div>
+
   <div id="header">X-02Y OS v1.0 :: PERSONAL TERMINAL</div>
   <div id="body" tabindex="0"></div>
   <div id="footer"></div>
 </div>
+</div>
 
-<!-- Blog data – edit blog/posts.js to add new articles -->
+<!-- Blog data -->
 <script src="blog/posts.js"></script>
 <script>
 (function () {
   "use strict";
 
+  /* ========== ANIMATED NOISE ========== */
+  var noiseCanvas = document.getElementById("noise-canvas");
+  var noiseCtx = noiseCanvas.getContext("2d");
+  function resizeNoise(){
+    noiseCanvas.width  = noiseCanvas.offsetWidth / 4;
+    noiseCanvas.height = noiseCanvas.offsetHeight / 4;
+  }
+  resizeNoise();
+  window.addEventListener("resize", resizeNoise);
+
+  function drawNoise(){
+    var w = noiseCanvas.width, h = noiseCanvas.height;
+    var img = noiseCtx.createImageData(w, h);
+    var d = img.data;
+    for(var i=0;i<d.length;i+=4){
+      var v = (Math.random()*255)|0;
+      d[i]=v; d[i+1]=v; d[i+2]=v; d[i+3]=255;
+    }
+    noiseCtx.putImageData(img,0,0);
+    requestAnimationFrame(drawNoise);
+  }
+  drawNoise();
+
+  /* ========== BOOT SEQUENCE ========== */
+  var bootOverlay = document.getElementById("boot-overlay");
+  var bootText = document.getElementById("boot-text");
+  var bootLines = [
+    "BIOS v2.14 ... OK",
+    "Memory test: 640K ... OK",
+    "Phosphor warmup ████████ 100%",
+    "Loading X-02Y OS v1.0 ...",
+    "Initializing terminal ...",
+    "",
+    "READY."
+  ];
+
+  var bootIdx = 0;
+  var bootContent = "";
+  function bootTick(){
+    if(bootIdx < bootLines.length){
+      bootContent += bootLines[bootIdx] + "\n";
+      bootText.textContent = bootContent;
+      bootIdx++;
+      setTimeout(bootTick, 180 + Math.random()*120);
+    } else {
+      setTimeout(function(){
+        bootOverlay.style.transition = "opacity .6s";
+        bootOverlay.style.opacity = "0";
+        setTimeout(function(){
+          bootOverlay.style.display = "none";
+        }, 600);
+      }, 400);
+    }
+  }
+  bootTick();
+
+  /* ========== TERMINAL APP ========== */
   var body = document.getElementById("body");
   var footer = document.getElementById("footer");
 
-  /* ---------- screen stack ---------- */
   var screens = [];
-  var current = null; // {render, items, selected}
+  var current = null;
 
   function pushScreen(screen) {
     screens.push(current);
@@ -230,7 +477,6 @@ body{
     }
   }
 
-  /* ---------- render ---------- */
   function render() {
     if (!current) return;
     body.innerHTML = current.render(current);
@@ -241,11 +487,11 @@ body{
   function updateFooter() {
     var parts = [];
     if (current && current.items && current.items.length) {
-      parts.push("↑↓ 选择");
-      parts.push("Enter 确认");
+      parts.push("↑↓ Navigate");
+      parts.push("Enter Select");
     }
     if (screens.length > 1) {
-      parts.push("Esc 返回");
+      parts.push("Esc Back");
     }
     footer.textContent = parts.join("  |  ");
   }
@@ -283,7 +529,7 @@ body{
     }
   });
 
-  /* ---------- mouse / touch support ---------- */
+  /* ---------- mouse / touch ---------- */
   body.addEventListener("click", function (e) {
     var el = e.target.closest(".menu-item");
     if (!el || !current || !current.items) return;
@@ -300,7 +546,6 @@ body{
    *   SCREENS
    * ============================ */
 
-  /* --- helpers --- */
   function menuHTML(items, selected) {
     return items.map(function (it, i) {
       var cls = "menu-item" + (i === selected ? " selected" : "");
@@ -314,45 +559,45 @@ body{
     return d.innerHTML;
   }
 
-  /* --- main menu --- */
+  /* --- Main Menu --- */
   function mainMenuScreen() {
     return {
       selected: 0,
       items: [
-        { label: "个人介绍",   action: function () { pushScreen(aboutScreen()); } },
-        { label: "个人博客",   action: function () { pushScreen(blogListScreen()); } },
-        { label: "联系方式",   action: function () { pushScreen(contactScreen()); } }
+        { label: "About Me",    action: function () { pushScreen(aboutScreen()); } },
+        { label: "Blog",        action: function () { pushScreen(blogListScreen()); } },
+        { label: "Contact",     action: function () { pushScreen(contactScreen()); } }
       ],
       render: function (self) {
-        return '<div class="section-title">欢迎来到 X-02Y 的个人终端<span class="cursor">_</span></div>\n' +
-          '<div class="content-block">一个热爱编程与分享的开发者。\n在这里记录项目、想法和技术探索。</div>\n\n' +
-          '<div class="section-title">主菜单</div>\n' +
+        return '<div class="section-title">Welcome to X-02Y\'s Terminal<span class="cursor">_</span></div>\n' +
+          '<div class="content-block">Developer. Tinkerer. Minimalist.\nDocumenting projects, ideas, and technical explorations.</div>\n\n' +
+          '<div class="section-title">Main Menu</div>\n' +
           menuHTML(self.items, self.selected);
       }
     };
   }
 
-  /* --- about --- */
+  /* --- About --- */
   function aboutScreen() {
     return {
       selected: 0,
       items: [],
       render: function () {
-        return '<div class="section-title">个人介绍</div>\n' +
+        return '<div class="section-title">About Me</div>\n' +
           '<div class="content-block">' +
-          escHTML("昵称：X-02Y\n") +
-          escHTML("方向：Web 开发 / 自动化 / AI 工具实践\n") +
-          escHTML("关键词：简洁、可靠、持续学习\n") +
-          escHTML("日常：写代码、读技术文章、做小实验\n\n") +
-          escHTML("这个页面本身就是我的作品之一——\n") +
-          escHTML("一个纯前端、零依赖的复古终端个人主页。") +
+          escHTML("Handle  : X-02Y\n") +
+          escHTML("Focus   : Web Dev / Automation / AI Tooling\n") +
+          escHTML("Values  : Simplicity. Reliability. Continuous learning.\n") +
+          escHTML("Routine : Write code. Read docs. Run experiments.\n\n") +
+          escHTML("This page is one of my projects —\n") +
+          escHTML("a zero-dependency, pure front-end retro CRT terminal.") +
           '</div>' +
-          '<div class="back-hint">按 Esc 返回主菜单</div>';
+          '<div class="back-hint">Press Esc to return</div>';
       }
     };
   }
 
-  /* --- blog list --- */
+  /* --- Blog List --- */
   function blogListScreen() {
     var posts = (typeof POSTS !== "undefined") ? POSTS : [];
     var items = posts.map(function (p, i) {
@@ -364,20 +609,20 @@ body{
       };
     });
     if (!items.length) {
-      items = [{ label: "（暂无文章）" }];
+      items = [{ label: "(No posts yet)" }];
     }
     return {
       selected: 0,
       items: items,
       render: function (self) {
-        return '<div class="section-title">个人博客 — 文章列表</div>\n' +
+        return '<div class="section-title">Blog — Posts</div>\n' +
           menuHTML(self.items, self.selected) +
-          '<div class="back-hint">按 Esc 返回主菜单</div>';
+          '<div class="back-hint">Press Esc to return</div>';
       }
     };
   }
 
-  /* --- blog post --- */
+  /* --- Blog Post --- */
   function blogPostScreen(post) {
     return {
       selected: 0,
@@ -386,23 +631,23 @@ body{
         return '<div class="section-title">' + escHTML(post.title) + '</div>\n' +
           '<div style="color:var(--text-dim);margin-bottom:.75rem">' + escHTML(post.date) + '</div>\n' +
           '<div class="content-block">' + escHTML(post.body) + '</div>' +
-          '<div class="back-hint">按 Esc 返回文章列表</div>';
+          '<div class="back-hint">Press Esc to return</div>';
       }
     };
   }
 
-  /* --- contact --- */
+  /* --- Contact --- */
   function contactScreen() {
     return {
       selected: 0,
       items: [],
       render: function () {
-        return '<div class="section-title">联系方式</div>\n' +
+        return '<div class="section-title">Contact</div>\n' +
           '<div class="content-block">' +
           escHTML("GitHub : https://github.com/X-02Y\n") +
-          escHTML("Email  : 暂未公开") +
+          escHTML("Email  : Not disclosed") +
           '</div>' +
-          '<div class="back-hint">按 Esc 返回主菜单</div>';
+          '<div class="back-hint">Press Esc to return</div>';
       }
     };
   }
