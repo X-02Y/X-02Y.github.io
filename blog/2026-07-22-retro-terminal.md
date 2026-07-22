@@ -31,6 +31,6 @@ $$
 
 ## 图片演示
 
-![Curves](blog/image.png)
+![Curves](./image.png)
 
 > 希望你喜欢这种风格！
