@@ -1,117 +1,313 @@
 <!doctype html>
 <html lang="zh-CN">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>X-02Y | 个人主页</title>
-    <style>
-      :root {
-        --bg: #030603;
-        --screen: #061206;
-        --text: #5cff72;
-        --text-dim: #2bbd43;
-        --line: #1a5e1f;
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>X-02Y | 个人主页</title>
+<style>
+:root {
+  --bg: #030603;
+  --screen: #061206;
+  --text: #5cff72;
+  --text-dim: #2bbd43;
+  --highlight: #0f3a11;
+  --line: #1a5e1f;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  min-height:100vh;
+  background:radial-gradient(circle at top,#0b200d,var(--bg) 45%);
+  color:var(--text);
+  font-family:"Courier New",Monaco,monospace;
+  display:flex;justify-content:center;
+  padding:2rem 1rem;
+  line-height:1.6;
+}
+#terminal{
+  width:min(920px,100%);
+  border:2px solid var(--line);
+  background:repeating-linear-gradient(to bottom,var(--screen),var(--screen) 3px,#081708 4px);
+  box-shadow:0 0 30px rgba(92,255,114,.2);
+  display:flex;flex-direction:column;
+  min-height:70vh;
+}
+#header{
+  padding:.75rem 1rem;
+  border-bottom:1px solid var(--line);
+  color:var(--text-dim);
+  font-size:.85rem;
+}
+#body{
+  flex:1;
+  padding:1.25rem 1rem 1.5rem;
+  overflow-y:auto;
+  outline:none;
+}
+#footer{
+  padding:.5rem 1rem;
+  border-top:1px solid var(--line);
+  color:var(--text-dim);
+  font-size:.8rem;
+}
+
+/* Menu items */
+.menu-item{
+  padding:.35rem .6rem;
+  cursor:pointer;
+  white-space:pre;
+}
+.menu-item.selected{
+  background:var(--highlight);
+  color:#8dff9c;
+  box-shadow:inset 3px 0 0 var(--text);
+}
+.menu-item::before{
+  content:"  ";
+  display:inline-block;width:1.2rem;
+}
+.menu-item.selected::before{
+  content:"▸ ";
+}
+
+/* Blinking cursor after title */
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+.cursor{animation:blink 1s step-end infinite}
+
+/* Content blocks */
+.section-title{
+  color:var(--text-dim);
+  margin-bottom:.75rem;
+  border-bottom:1px dashed var(--line);
+  padding-bottom:.4rem;
+}
+.content-block{
+  white-space:pre-wrap;
+  word-wrap:break-word;
+  margin:.5rem 0;
+}
+.back-hint{
+  margin-top:1rem;
+  color:var(--text-dim);
+  font-size:.85rem;
+}
+</style>
+</head>
+<body>
+
+<div id="terminal">
+  <div id="header">X-02Y OS v1.0 :: PERSONAL TERMINAL</div>
+  <div id="body" tabindex="0"></div>
+  <div id="footer"></div>
+</div>
+
+<!-- Blog data – edit blog/posts.js to add new articles -->
+<script src="blog/posts.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  var body = document.getElementById("body");
+  var footer = document.getElementById("footer");
+
+  /* ---------- screen stack ---------- */
+  var screens = [];
+  var current = null; // {render, items, selected}
+
+  function pushScreen(screen) {
+    screens.push(current);
+    current = screen;
+    render();
+  }
+
+  function popScreen() {
+    if (screens.length > 1) {
+      current = screens.pop();
+      render();
+    }
+  }
+
+  /* ---------- render ---------- */
+  function render() {
+    if (!current) return;
+    body.innerHTML = current.render(current);
+    updateFooter();
+    body.focus();
+  }
+
+  function updateFooter() {
+    var parts = [];
+    if (current && current.items && current.items.length) {
+      parts.push("↑↓ 选择");
+      parts.push("Enter 确认");
+    }
+    if (screens.length > 1) {
+      parts.push("Esc 返回");
+    }
+    footer.textContent = parts.join("  |  ");
+  }
+
+  /* ---------- keyboard ---------- */
+  document.addEventListener("keydown", function (e) {
+    if (!current) return;
+    var items = current.items || [];
+    switch (e.key) {
+      case "ArrowUp":
+        e.preventDefault();
+        if (items.length) {
+          current.selected = (current.selected - 1 + items.length) % items.length;
+          render();
+        }
+        break;
+      case "ArrowDown":
+        e.preventDefault();
+        if (items.length) {
+          current.selected = (current.selected + 1) % items.length;
+          render();
+        }
+        break;
+      case "Enter":
+        e.preventDefault();
+        if (items.length && items[current.selected] && items[current.selected].action) {
+          items[current.selected].action();
+        }
+        break;
+      case "Escape":
+      case "Backspace":
+        e.preventDefault();
+        popScreen();
+        break;
+    }
+  });
+
+  /* ---------- mouse / touch support ---------- */
+  body.addEventListener("click", function (e) {
+    var el = e.target.closest(".menu-item");
+    if (!el || !current || !current.items) return;
+    var idx = parseInt(el.dataset.idx, 10);
+    if (isNaN(idx)) return;
+    current.selected = idx;
+    render();
+    if (current.items[idx] && current.items[idx].action) {
+      current.items[idx].action();
+    }
+  });
+
+  /* ============================
+   *   SCREENS
+   * ============================ */
+
+  /* --- helpers --- */
+  function menuHTML(items, selected) {
+    return items.map(function (it, i) {
+      var cls = "menu-item" + (i === selected ? " selected" : "");
+      return '<div class="' + cls + '" data-idx="' + i + '">' + escHTML(it.label) + "</div>";
+    }).join("\n");
+  }
+
+  function escHTML(s) {
+    var d = document.createElement("div");
+    d.textContent = s;
+    return d.innerHTML;
+  }
+
+  /* --- main menu --- */
+  function mainMenuScreen() {
+    return {
+      selected: 0,
+      items: [
+        { label: "个人介绍",   action: function () { pushScreen(aboutScreen()); } },
+        { label: "个人博客",   action: function () { pushScreen(blogListScreen()); } },
+        { label: "联系方式",   action: function () { pushScreen(contactScreen()); } }
+      ],
+      render: function (self) {
+        return '<div class="section-title">欢迎来到 X-02Y 的个人终端<span class="cursor">_</span></div>\n' +
+          '<div class="content-block">一个热爱编程与分享的开发者。\n在这里记录项目、想法和技术探索。</div>\n\n' +
+          '<div class="section-title">主菜单</div>\n' +
+          menuHTML(self.items, self.selected);
       }
+    };
+  }
 
-      * {
-        box-sizing: border-box;
+  /* --- about --- */
+  function aboutScreen() {
+    return {
+      selected: 0,
+      items: [],
+      render: function () {
+        return '<div class="section-title">个人介绍</div>\n' +
+          '<div class="content-block">' +
+          escHTML("昵称：X-02Y\n") +
+          escHTML("方向：Web 开发 / 自动化 / AI 工具实践\n") +
+          escHTML("关键词：简洁、可靠、持续学习\n") +
+          escHTML("日常：写代码、读技术文章、做小实验\n\n") +
+          escHTML("这个页面本身就是我的作品之一——\n") +
+          escHTML("一个纯前端、零依赖的复古终端个人主页。") +
+          '</div>' +
+          '<div class="back-hint">按 Esc 返回主菜单</div>';
       }
+    };
+  }
 
-      body {
-        margin: 0;
-        min-height: 100vh;
-        background: radial-gradient(circle at top, #0b200d, var(--bg) 45%);
-        color: var(--text);
-        font-family: "Courier New", Monaco, monospace;
-        display: flex;
-        justify-content: center;
-        padding: 2rem 1rem;
+  /* --- blog list --- */
+  function blogListScreen() {
+    var posts = (typeof POSTS !== "undefined") ? POSTS : [];
+    var items = posts.map(function (p, i) {
+      return {
+        label: "[" + p.date + "] " + p.title,
+        action: (function (idx) {
+          return function () { pushScreen(blogPostScreen(posts[idx])); };
+        })(i)
+      };
+    });
+    if (!items.length) {
+      items = [{ label: "（暂无文章）" }];
+    }
+    return {
+      selected: 0,
+      items: items,
+      render: function (self) {
+        return '<div class="section-title">个人博客 — 文章列表</div>\n' +
+          menuHTML(self.items, self.selected) +
+          '<div class="back-hint">按 Esc 返回主菜单</div>';
       }
+    };
+  }
 
-      .terminal {
-        width: min(920px, 100%);
-        border: 2px solid var(--line);
-        background: repeating-linear-gradient(
-          to bottom,
-          var(--screen),
-          var(--screen) 3px,
-          #081708 4px
-        );
-        box-shadow: 0 0 30px rgba(92, 255, 114, 0.2);
+  /* --- blog post --- */
+  function blogPostScreen(post) {
+    return {
+      selected: 0,
+      items: [],
+      render: function () {
+        return '<div class="section-title">' + escHTML(post.title) + '</div>\n' +
+          '<div style="color:var(--text-dim);margin-bottom:.75rem">' + escHTML(post.date) + '</div>\n' +
+          '<div class="content-block">' + escHTML(post.body) + '</div>' +
+          '<div class="back-hint">按 Esc 返回文章列表</div>';
       }
+    };
+  }
 
-      .terminal-header {
-        padding: 0.75rem 1rem;
-        border-bottom: 1px solid var(--line);
-        color: var(--text-dim);
+  /* --- contact --- */
+  function contactScreen() {
+    return {
+      selected: 0,
+      items: [],
+      render: function () {
+        return '<div class="section-title">联系方式</div>\n' +
+          '<div class="content-block">' +
+          escHTML("GitHub : https://github.com/X-02Y\n") +
+          escHTML("Email  : （请在此处填写你的邮箱）") +
+          '</div>' +
+          '<div class="back-hint">按 Esc 返回主菜单</div>';
       }
+    };
+  }
 
-      .terminal-body {
-        padding: 1.25rem 1rem 1.5rem;
-        line-height: 1.7;
-      }
-
-      h1,
-      h2 {
-        margin: 0 0 0.75rem;
-        font-size: 1.2rem;
-      }
-
-      section + section {
-        margin-top: 1.5rem;
-        padding-top: 1rem;
-        border-top: 1px dashed var(--line);
-      }
-
-      ul {
-        padding-left: 1.2rem;
-        margin: 0.5rem 0 0;
-      }
-
-      a {
-        color: var(--text);
-      }
-
-      a:hover {
-        color: #8dff9c;
-      }
-
-      .prompt::before {
-        content: ">";
-        margin-right: 0.5rem;
-      }
-    </style>
-  </head>
-  <body>
-    <main class="terminal" aria-label="retro terminal homepage">
-      <div class="terminal-header">X-02Y OS v1.0 :: PERSONAL TERMINAL</div>
-      <div class="terminal-body">
-        <section>
-          <h1 class="prompt">你好，我是 X-02Y</h1>
-          <p>
-            一个热爱编程与分享的开发者。这个个人主页采用复古终端风格，记录我的项目、想法和技术探索。
-          </p>
-        </section>
-
-        <section>
-          <h2 class="prompt">个人介绍</h2>
-          <ul>
-            <li>方向：Web 开发 / 自动化 / AI 工具实践</li>
-            <li>关键词：简洁、可靠、持续学习</li>
-            <li>日常：写代码、读技术文章、做小实验</li>
-          </ul>
-        </section>
-
-        <section>
-          <h2 class="prompt">个人博客</h2>
-          <p>最近文章：</p>
-          <ul>
-            <li><a href="#">[2026-07] 从零搭建复古终端风个人主页</a></li>
-            <li><a href="#">[2026-06] 前端性能优化的 5 个实用技巧</a></li>
-            <li><a href="#">[2026-05] 我如何整理个人知识库</a></li>
-          </ul>
-        </section>
-      </div>
-    </main>
-  </body>
+  /* ---------- boot ---------- */
+  current = { render: function () { return ""; }, items: [], selected: 0 };
+  screens.push(current);
+  pushScreen(mainMenuScreen());
+})();
+</script>
+</body>
 </html>
