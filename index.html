@@ -453,6 +453,15 @@ svg.crt-filter{position:absolute;width:0;height:0;pointer-events:none}
   cursor:grabbing;
   transition:none;
 }
+#mascot-glitch{
+  position:absolute;
+  top:-20px;left:-20px;
+  width:160px;height:160px;
+  pointer-events:none;
+  opacity:0;
+  transition:opacity .1s;
+}
+#mascot.dragging #mascot-glitch{opacity:1}
 #mascot img{
   width:120px;height:120px;
   object-fit:contain;
@@ -592,7 +601,7 @@ svg.crt-filter{position:absolute;width:0;height:0;pointer-events:none}
   <div id="footer"></div>
 
   <!-- Main page mascot -->
-  <div id="mascot"><img src="/monika-Q1.png" alt=""/></div>
+  <div id="mascot"><img src="/monika-Q1.png" alt=""/><canvas id="mascot-glitch" width="160" height="160"></canvas></div>
 </div>
 
 <!-- Blog manifest -->
@@ -873,13 +882,8 @@ var FRIEND_LINKS = [];
   var mascotDragging = false;
 
   function updateMascot() {
-    if (current && current._isMain) {
-      mascotEl.classList.add("active");
-      if (!mascotTimer) startMascotLoop();
-    } else {
-      mascotEl.classList.remove("active");
-      if (mascotTimer) { clearTimeout(mascotTimer); mascotTimer = null; }
-    }
+    mascotEl.classList.add("active");
+    if (!mascotTimer) startMascotLoop();
   }
   function startMascotLoop() {
     function tick() {
@@ -924,6 +928,27 @@ var FRIEND_LINKS = [];
     }, 500);
   });
 
+  // Drag glitch noise
+  var glitchCanvas = document.getElementById('mascot-glitch');
+  var glitchCtx = glitchCanvas.getContext('2d');
+  var glitchRAF = null;
+  function drawGlitch() {
+    glitchCtx.clearRect(0, 0, 160, 160);
+    var count = 6 + (Math.random() * 6 | 0);
+    for (var i = 0; i < count; i++) {
+      var x = Math.random() * 140 | 0;
+      var y = Math.random() * 140 | 0;
+      var w = 4 + Math.random() * 28 | 0;
+      var h = 2 + Math.random() * 14 | 0;
+      var r = Math.random();
+      if (r < 0.4) glitchCtx.fillStyle = 'rgba(0,255,200,' + (0.25 + Math.random() * 0.4) + ')';
+      else if (r < 0.7) glitchCtx.fillStyle = 'rgba(255,50,100,' + (0.2 + Math.random() * 0.35) + ')';
+      else glitchCtx.fillStyle = 'rgba(255,255,255,' + (0.15 + Math.random() * 0.3) + ')';
+      glitchCtx.fillRect(x, y, w, h);
+    }
+    glitchRAF = requestAnimationFrame(drawGlitch);
+  }
+
   // Drag mascot
   var dragOffsetX = 0, dragOffsetY = 0, dragMoved = false;
   mascotEl.addEventListener('mousedown', function(e) {
@@ -936,6 +961,7 @@ var FRIEND_LINKS = [];
     dragOffsetX = e.clientX - rect.left;
     dragOffsetY = e.clientY - rect.top;
     if (mascotTimer) { clearTimeout(mascotTimer); mascotTimer = null; }
+    glitchRAF = requestAnimationFrame(drawGlitch);
   });
   document.addEventListener('mousemove', function(e) {
     if (!mascotDragging) return;
@@ -955,6 +981,8 @@ var FRIEND_LINKS = [];
     mascotDragging = false;
     mascotEl.classList.remove('dragging');
     mascotImg.src = '/monika-Q1.png';
+    if (glitchRAF) { cancelAnimationFrame(glitchRAF); glitchRAF = null; }
+    glitchCtx.clearRect(0, 0, 160, 160);
     // Keep vertical position, convert top to bottom
     var parent = mascotEl.parentElement;
     var pRect = parent.getBoundingClientRect();
