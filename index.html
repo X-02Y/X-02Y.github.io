@@ -551,103 +551,106 @@ svg.crt-filter{position:absolute;width:0;height:0;pointer-events:none}
   margin:1rem 0;
 }
 
-/* Blog post TOC sidebar — yellowed sticky-note + sloppy handwriting */
+/* Blog post TOC sidebar */
 #post-toc{
   position:fixed;
-  right:0;
+  right:-2px;
   top:50%;
   transform:translateY(-50%);
   z-index:20;
   display:none;
   flex-direction:column;
   gap:0;
-  padding:0;
+  padding:.3rem 0;
   max-height:75vh;
   overflow-y:auto;
+  overflow-x:visible;
 }
-#post-toc::-webkit-scrollbar{width:3px}
-#post-toc::-webkit-scrollbar-thumb{background:rgba(180,160,100,.5);border-radius:2px}
+#post-toc::-webkit-scrollbar{width:0;display:none}
 #post-toc.active{display:flex}
-/* sticky note container */
 #post-toc .toc-note{
-  background:linear-gradient(160deg, #f7f0c8 0%, #f0e6b5 40%, #e8dda8 100%);
-  margin:0 0 4px 0;
-  padding:.5rem .7rem .5rem .55rem;
-  border-left:3px solid #d4c080;
-  border-right:none;
-  border-top:1px solid rgba(200,185,130,.3);
-  border-bottom:1px solid rgba(200,185,130,.2);
-  border-radius:2px 0 0 2px;
+  display:block;
+  position:relative;
+  padding:.4rem .55rem .35rem .45rem;
+  margin:0 0 1px 0;
   cursor:pointer;
-  max-width:14rem;
+  max-width:11rem;
   overflow:hidden;
   text-overflow:ellipsis;
   white-space:nowrap;
-  transition:transform .15s, box-shadow .15s, background .12s;
-  transform:translateX(8px);
-  box-shadow:1px 2px 4px rgba(0,0,0,.1), inset 0 1px 0 rgba(255,255,255,.5);
-  position:relative;
   text-decoration:none;
-  display:block;
+  background:#f5edd0;
+  border:none;
+  border-left:2px solid #c8b070;
+  box-shadow:1px 1px 3px rgba(60,40,10,.1);
+  transition:transform .12s, box-shadow .12s;
+  transform:translateX(10px) rotate(0.5deg);
 }
-#post-toc .toc-note::before{
-  content:"";
-  position:absolute;inset:0;
-  pointer-events:none;
-  background:url("data:image/svg+xml,%3Csvg viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='g'%3E%3CfeTurbulence baseFrequency='.6' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)' opacity='.03'/%3E%3C/svg%3E");
-}
+#post-toc .toc-note:nth-child(odd){transform:translateX(10px) rotate(-0.3deg);background:#f3ebc8}
+#post-toc .toc-note:nth-child(3n){transform:translateX(11px) rotate(0.7deg);background:#f7f0d0}
+#post-toc .toc-note:nth-child(4n+1){transform:translateX(9px) rotate(-0.6deg);background:#f1e7c2}
 #post-toc .toc-note:hover{
-  background:linear-gradient(160deg, #fcf6d5 0%, #f6edc2 40%, #f0e4b5 100%);
-  transform:translateX(0);
-  box-shadow:-2px 3px 8px rgba(0,0,0,.14), inset 0 1px 0 rgba(255,255,255,.5);
+  transform:translateX(1px) rotate(0deg) !important;
+  box-shadow:-1px 2px 6px rgba(60,40,10,.16);
+  background:#faf4da !important;
 }
-/* text inside note */
+/* torn/rough left edge */
+#post-toc .toc-note::after{
+  content:"";
+  position:absolute;top:0;bottom:0;left:-2px;width:3px;
+  background:linear-gradient(to bottom,
+    #c8b070 0%,transparent 12%,#c8b070 18%,transparent 35%,
+    #c8b070 45%,transparent 58%,#c8b070 70%,transparent 85%,#c8b070 100%);
+  opacity:.5;
+}
 #post-toc .toc-label{
-  font-family:"Segoe Script","Comic Sans MS","Ma Shan Zheng",cursive;
-  font-size:.72rem;
-  color:#4a3a20;
-  line-height:1.3;
-  display:block;
-  text-shadow:0 .5px 0 rgba(255,255,250,.4);
-}
-/* hierarchy markers */
-#post-toc .toc-level{
-  font-family:"Courier New",monospace;
-  font-size:.6rem;
-  color:#a09060;
-  margin-right:.3rem;
-  display:inline;
-  vertical-align:baseline;
-}
-/* h1 — top level, bold */
-#post-toc .toc-note.toc-h1{
-  border-left-width:4px;
-  border-left-color:#c0a860;
-}
-#post-toc .toc-note.toc-h1 .toc-label{
-  font-size:.74rem;
-  font-weight:bold;
-  color:#3a2a10;
-}
-/* h2 — indented */
-#post-toc .toc-note.toc-h2{
-  padding-left:1rem;
-  border-left-color:#d0b880;
-  background:linear-gradient(160deg, #f5eec5 0%, #ede3b2 40%, #e5daa5 100%);
-}
-#post-toc .toc-note.toc-h2 .toc-label{
+  font-family:"Segoe Script","Comic Sans MS","Ma Shan Zheng","STKaiti",cursive;
   font-size:.68rem;
+  color:#3a2a10;
+  line-height:1.2;
+  display:inline;
+  letter-spacing:-.01em;
 }
-/* h3 — more indented, lighter */
+#post-toc .toc-level{
+  font-family:"Segoe Script",cursive;
+  font-size:.55rem;
+  color:#9a8050;
+  margin-right:.2rem;
+}
+#post-toc .toc-expand{
+  display:inline;
+  font-size:.5rem;
+  color:#a08840;
+  margin-left:.2rem;
+  transition:transform .15s;
+  vertical-align:middle;
+}
+#post-toc .toc-note.toc-open .toc-expand{
+  transform:rotate(90deg);
+}
+/* h1 */
+#post-toc .toc-note.toc-h1{
+  border-left-width:3px;
+  border-left-color:#b89840;
+  padding:.45rem .6rem;
+}
+#post-toc .toc-note.toc-h1 .toc-label{font-size:.71rem;font-weight:bold;color:#2a1a08}
+/* h2 */
+#post-toc .toc-note.toc-h2{
+  margin-left:.4rem;
+  border-left-color:#c8a860;
+  max-width:10rem;
+}
+#post-toc .toc-note.toc-h2 .toc-label{font-size:.63rem;color:#4a3a18}
+/* h3 */
 #post-toc .toc-note.toc-h3{
-  padding-left:1.5rem;
-  border-left-color:#d8c898;
-  background:linear-gradient(160deg, #f2ebc0 0%, #eae0ae 40%, #e2d8a0 100%);
+  margin-left:.8rem;
+  border-left-color:#d0b878;
+  max-width:9rem;
 }
-#post-toc .toc-note.toc-h3 .toc-label{
-  font-size:.63rem;
-  color:#6a5a38;
-}
+#post-toc .toc-note.toc-h3 .toc-label{font-size:.58rem;color:#6a5a30}
+/* collapsed state */
+#post-toc .toc-note.toc-hidden{display:none}
 
 /* Blog search bar */
 .search-bar{
@@ -1070,23 +1073,35 @@ var FRIEND_LINKS = [];
     if (current._isPost) terminal.classList.add('paper-mode');
     else terminal.classList.remove('paper-mode');
     body.innerHTML = current.render(current);
-    // Build TOC for blog posts
+    // Build TOC for blog posts (collapsible hierarchy)
     if (current._isPost) {
       var headings = body.querySelectorAll('.md-content h1, .md-content h2, .md-content h3');
       var tocHTML = '';
-      var counters = [0, 0, 0]; // h1, h2, h3
+      var counters = [0, 0, 0];
       for (var i = 0; i < headings.length; i++) {
         var h = headings[i];
         var id = 'toc-heading-' + i;
         h.id = id;
         var level = h.tagName.toLowerCase();
+        var lvl = level === 'h1' ? 1 : level === 'h2' ? 2 : 3;
         var marker = '';
-        if (level === 'h1') { counters[0]++; counters[1] = 0; counters[2] = 0; marker = counters[0] + '.'; }
-        else if (level === 'h2') { counters[1]++; counters[2] = 0; marker = counters[0] + '.' + counters[1]; }
+        if (lvl === 1) { counters[0]++; counters[1] = 0; counters[2] = 0; marker = counters[0] + '.'; }
+        else if (lvl === 2) { counters[1]++; counters[2] = 0; marker = counters[0] + '.' + counters[1]; }
         else { counters[2]++; marker = counters[0] + '.' + counters[1] + '.' + counters[2]; }
-        tocHTML += '<a class="toc-note toc-' + level + '" data-target="' + id + '">' +
+        // Check if this heading has children
+        var hasChild = false;
+        if (lvl < 3) {
+          for (var j = i + 1; j < headings.length; j++) {
+            var nl = headings[j].tagName === 'H1' ? 1 : headings[j].tagName === 'H2' ? 2 : 3;
+            if (nl <= lvl) break;
+            if (nl === lvl + 1) { hasChild = true; break; }
+          }
+        }
+        var hidden = lvl > 1 ? ' toc-hidden' : '';
+        var expandIcon = hasChild ? '<span class="toc-expand">\u25B6</span>' : '';
+        tocHTML += '<a class="toc-note toc-' + level + hidden + '" data-target="' + id + '" data-level="' + lvl + '" data-index="' + i + '">' +
           '<span class="toc-level">' + marker + '</span>' +
-          '<span class="toc-label">' + h.textContent + '</span></a>';
+          '<span class="toc-label">' + h.textContent + '</span>' + expandIcon + '</a>';
       }
       toc.innerHTML = tocHTML;
       if (headings.length > 0) toc.classList.add('active');
@@ -1100,10 +1115,35 @@ var FRIEND_LINKS = [];
     body.focus();
   }
 
-  // TOC tab click handler
+  // TOC click: expand children or scroll to heading
   document.getElementById('post-toc').addEventListener('click', function(e) {
     var tab = e.target.closest('.toc-note');
     if (!tab) return;
+    var lvl = parseInt(tab.getAttribute('data-level'));
+    var idx = parseInt(tab.getAttribute('data-index'));
+    var allNotes = toc.querySelectorAll('.toc-note');
+    var hasExpand = tab.querySelector('.toc-expand');
+    
+    if (hasExpand) {
+      // Toggle expand/collapse children
+      var isOpen = tab.classList.contains('toc-open');
+      tab.classList.toggle('toc-open');
+      // Find direct children (next level) under this heading
+      for (var i = idx + 1; i < allNotes.length; i++) {
+        var note = allNotes[i];
+        var nLvl = parseInt(note.getAttribute('data-level'));
+        if (nLvl <= lvl) break; // reached same or higher level, stop
+        if (!isOpen && nLvl === lvl + 1) {
+          // expanding: show direct children
+          note.classList.remove('toc-hidden');
+        } else if (isOpen && nLvl > lvl) {
+          // collapsing: hide all descendants
+          note.classList.add('toc-hidden');
+          note.classList.remove('toc-open');
+        }
+      }
+    }
+    // Always scroll to the heading
     var target = document.getElementById(tab.getAttribute('data-target'));
     if (target) {
       target.scrollIntoView({ behavior: 'smooth', block: 'start' });
