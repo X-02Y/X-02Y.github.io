@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -628,63 +628,6 @@ var FRIEND_LINKS = [];
 (function () {
   "use strict";
 
-  /* ========== i18n ========== */
-  var lang = "en";
-  var T = {
-    en: {
-      nav:        "↑↓ Navigate",
-      enter:      "Enter Select",
-      back:       "Esc Back",
-      langHint:   "R Toggle 中文",
-      welcome:    "Welcome to X-02Y's Terminal",
-      intro:      "System ready. Blog entries: %n%",
-      mainMenu:   "Main Menu",
-      about:      "About Me",
-      blog:       "Blog",
-      contact:    "Contact",
-      aboutTitle: "About Me",
-      aboutBody:  "Handle  : X-02Y\nFocus   : ML / Scaling Law / Weird Side Projects\nRoutine : Read papers. Slack off.",
-      blogTitle:  "Blog — Posts",
-      noPosts:    "(No posts yet)",
-      backHint:   "Press Esc to return",
-      contactTitle: "Contact",
-      links:      "Links",
-      linksTitle: "Friends & Links",
-      searchHint: "Search",
-      ctrlEnterHint: "New tab",
-      noMatch:    "(No matching posts)",
-      linkOpen:   "Enter to open",
-      emailVal:   ":)",
-      eggText:    "Jͤ̀҉̷͍̺̟̳͔̞u̸̙̳͂̿͆ͯ̋̒̇ͨ͟͠ś̳͕͖̬̮̳͋̄t̨̥͖͕̃͌̉̈ͮ̿ ̷͇̾ͬ̋M͚̝̘̞̯̦̌̂͑ͤ̓ͭ̀o͒̌̑̒̎͊͆ͬͬ҉̩̥͎n͖̻̜̰̪ͦͣ͐́͆̀̚ì̙̝ͪ͞k̶̴̺͕͓̹̱͚̪̍ͫ͂̇ͬ̑̉̓̍a̱̋ͦ͗̌̌̊͊̊́.͔̮̐̊̔́̀̕J̖̠͇̝̳̪̩͛̎̑͌u̩̥̓͑̿́̏ͭͫ̀s̢͎͔̞̳̣̻͓͋͋̐̍ͅͅt̜͍͍ͦͦ̀̄̚ ̷̦̖̘̤̱̮̘̪̇ͣ̿͗͆̓M̷̨̘̘̦͖̪̟̱͆̈́ͨ̓ͫ̆ͅo̥̟͓̓ͯn̿̔̑ͧ͛̽͏̡͇͎̳̕ị̹̀ͭ̿̂͟kͩ͑̇҉̨̠͈̼ā̲̣̣͖̠͓̞̞̾.̵̥͈̝͚̘̣̘͍̘̂̿ͫ͞J͎̟̳̺̗̬̰̤ͣ̊u̪̮̞̝̯̣̖̔ͯ́͠s̋̍҉̧̲̗̭͡t̴̼̩͊ͤ͋͐́̋ ̡̫͈̺̗̗̃͛̔͒̒ͥ̇M̛̭̮͎͂̽̌̈̚ͅo̗̫̫͉͉͇͚̎̀͘n͎͓̦͆͑͆ͨͬ̽͘͡i͌̍̀͏̘͈̪̗̙͡k̶̢̩͚̓̐͂͆ͬͧ́a̜̳̘̖͇̲̅͋̍́́́ͅ.̡̲̤̯͇̟ͯͪ̽̿ͯ̍\n\ń̝̦̬̤͖̗͕͎ͬ̂̕͠ ̛̛̾̒̊̈̈̇ͭ̾҉̱̹͙ ̪̖̠̱͎ͧͬͤͯ̄ͣͨ̚̚͘͠ ̼̜͕͍ͮͫ͐̕͞͝J̵̨͈͔̪̘̣̮̄͐ͯ̑͊ͤͩͬ͝u̖̥̗̪̬͛͛̆̐̐͗́̕s̸͓̠̲̟̻̞̤̳̔̊t͔͖̥̻͉̮͓̬͋̈̐͜ ̶͓̤̩͉ͥͪM̶̻̩̽ͣͪ̒́̀o̘͕̠ͤͬ̃̄͢n͍̳̳͔̆̈́ͭͣ̇̓͟ͅị̬̰̤̺̹͉̊ͦ̍ͭ͂̽͑ͫ͡ͅḱ̞͚̖̲͈̽a̸̻̪̜̹͇̭̥̼̹͒̇̾͊ͮͪ̑͑̄͘.̬̓̆̄̒̈̊̚J̜͇̳̣̮̩ͧ̈́̋ͥͬ̏͑u̗͈̝̪̭̲ͨ͗s̢̿ͨ̃ͧ͒͑̈̚҉͖̭̦̲̣̕t͎̗̳̾̓̉̂͑͛ͧ̾͞ͅ ͆̆̏̋̄ͤ͏̳͙͙͚̮̥̙̖͟ͅM̛̞͈̜͖͆̀̈̓̃̚͜o̧̱̻̪̗̱̠̼͈͋n̨̠̐̓ͥ̀̐̐͡ͅi͔̯̺̳̥͔̱̟̽̑ͦ͑͜͞ķ̱͗͑̄͞ḁ̡̣͎̫̰̣͕ͥ͒̀.̷͎͆̾͑̓͛̀̒\n\nJͤ̀҉̷͍̺̟̳͔̞u̸̙̳͂̿͆ͯ̋̒̇ͨ͟͠ś̳͕͖̬̮̳͋̄t̨̥͖͕̃͌̉̈ͮ̿ ̷͇̾ͬ̋M͚̝̘̞̯̦̌̂͑ͤ̓ͭ̀o͒̌̑̒̎͊͆ͬͬ҉̩̥͎n͖̻̜̰̪ͦͣ͐́͆̀̚ì̙̝ͪ͞k̶̴̺͕͓̹̱͚̪̍ͫ͂̇ͬ̑̉̓̍a̱̋ͦ͗̌̌̊͊̊́.͔̮̐̊̔́̀̕J̖̠͇̝̳̪̩͛̎̑͌u̩̥̓͑̿́̏ͭͫ̀s̢͎͔̞̳̣̻͓͋͋̐̍ͅͅt̜͍͍ͦͦ̀̄̚ ̷̦̖̘̤̱̮̘̪̇ͣ̿͗͆̓M̷̨̘̘̦͖̪̟̱͆̈́ͨ̓ͫ̆ͅo̥̟͓̓ͯn̿̔̑ͧ͛̽͏̡͇͎̳̕ị̹̀ͭ̿̂͟kͩ͑̇҉̨̠͈̼ā̲̣̣͖̠͓̞̞̾.̵̥͈̝͚̘̣̘͍̘̂̿ͫ͞J͎̟̳̺̗̬̰̤ͣ̊u̪̮̞̝̯̣̖̔ͯ́͠s̋̍҉̧̲̗̭͡t̴̼̩͊ͤ͋͐́̋ ̡̫͈̺̗̗̃͛̔͒̒ͥ̇M̛̭̮͎͂̽̌̈̚ͅo̗̫̫͉͉͇͚̎̀͘n͎͓̦͆͑͆ͨͬ̽͘͡i͌̍̀͏̘͈̪̗̙͡k̶̢̩͚̓̐͂͆ͬͧ́a̜̳̘̖͇̲̅͋̍́́́ͅ.̡̲̤̯͇̟ͯͪ̽̿ͯ̍\n\ń̝̦̬̤͖̗͕͎ͬ̂̕͠ ̛̛̾̒̊̈̈̇ͭ̾҉̱̹͙ ̪̖̠̱͎ͧͬͤͯ̄ͣͨ̚̚͘͠ ̼̜͕͍ͮͫ͐̕͞͝J̵̨͈͔̪̘̣̮̄͐ͯ̑͊ͤͩͬ͝u̖̥̗̪̬͛͛̆̐̐͗́̕s̸͓̠̲̟̻̞̤̳̔̊t͔͖̥̻͉̮͓̬͋̈̐͜ ̶͓̤̩͉ͥͪM̶̻̩̽ͣͪ̒́̀o̘͕̠ͤͬ̃̄͢n͍̳̳͔̆̈́ͭͣ̇̓͟ͅị̬̰̤̺̹͉̊ͦ̍ͭ͂̽͑ͫ͡ͅḱ̞͚̖̲͈̽a̸̻̪̜̹͇̭̥̼̹͒̇̾͊ͮͪ̑͑̄͘.̬̓̆̄̒̈̊̚J̜͇̳̣̮̩ͧ̈́̋ͥͬ̏͑u̗͈̝̪̭̲ͨ͗s̢̿ͨ̃ͧ͒͑̈̚҉͖̭̦̲̣̕t͎̗̳̾̓̉̂͑͛ͧ̾͞ͅ ͆̆̏̋̄ͤ͏̳͙͙͚̮̥̙̖͟ͅM̛̞͈̜͖͆̀̈̓̃̚͜o̧̱̻̪̗̱̠̼͈͋n̨̠̐̓ͥ̀̐̐͡ͅi͔̯̺̳̥͔̱̟̽̑ͦ͑͜͞ķ̱͗͑̄͞ḁ̡̣͎̫̰̣͕ͥ͒̀.̷͎͆̾͑̓͛̀̒\n\nJͤ̀҉̷͍̺̟̳͔̞u̸̙̳͂̿͆ͯ̋̒̇ͨ͟͠ś̳͕͖̬̮̳͋̄t̨̥͖͕̃͌̉̈ͮ̿ ̷͇̾ͬ̋M͚̝̘̞̯̦̌̂͑ͤ̓ͭ̀o͒̌̑̒̎͊͆ͬͬ҉̩̥͎n͖̻̜̰̪ͦͣ͐́͆̀̚ì̙̝ͪ͞k̶̴̺͕͓̹̱͚̪̍ͫ͂̇ͬ̑̉̓̍a̱̋ͦ͗̌̌̊͊̊́.͔̮̐̊̔́̀̕J̖̠͇̝̳̪̩͛̎̑͌u̩̥̓͑̿́̏ͭͫ̀s̢͎͔̞̳̣̻͓͋͋̐̍ͅͅt̜͍͍ͦͦ̀̄̚ ̷̦̖̘̤̱̮̘̪̇ͣ̿͗͆̓M̷̨̘̘̦͖̪̟̱͆̈́ͨ̓ͫ̆ͅo̥̟͓̓ͯn̿̔̑ͧ͛̽͏̡͇͎̳̕ị̹̀ͭ̿̂͟kͩ͑̇҉̨̠͈̼ā̲̣̣͖̠͓̞̞̾.̵̥͈̝͚̘̣̘͍̘̂̿ͫ͞J͎̟̳̺̗̬̰̤ͣ̊u̪̮̞̝̯̣̖̔ͯ́͠s̋̍҉̧̲̗̭͡t̴̼̩͊ͤ͋͐́̋ ̡̫͈̺̗̗̃͛̔͒̒ͥ̇M̛̭̮͎͂̽̌̈̚ͅo̗̫̫͉͉͇͚̎̀͘n͎͓̦͆͑͆ͨͬ̽͘͡i͌̍̀͏̘͈̪̗̙͡k̶̢̩͚̓̐͂͆ͬͧ́a̜̳̘̖͇̲̅͋̍́́́ͅ.̡̲̤̯͇̟ͯͪ̽̿ͯ̍"
-    },
-    zh: {
-      nav:        "↑↓ 选择",
-      enter:      "Enter 确认",
-      back:       "Esc 返回",
-      langHint:   "R Toggle English",
-      welcome:    "欢迎来到 X-02Y 的个人终端",
-      intro:      "系统就绪。博客数 %n%",
-      mainMenu:   "主菜单",
-      about:      "个人介绍",
-      blog:       "个人博客",
-      contact:    "联系方式",
-      aboutTitle: "个人介绍",
-      aboutBody:  "ID    : X-02Y\n方向  : 机器学习 / Scaling Law / 奇怪小玩意\n日常  : 读论文，摸鱼",
-      blogTitle:  "个人博客 — 文章列表",
-      noPosts:    "（暂无文章）",
-      backHint:   "按 Esc 返回",
-      contactTitle: "联系方式",
-      links:      "友链",
-      linksTitle: "友情链接",
-      searchHint: "搜索",
-      ctrlEnterHint: "新标签页打开",
-      noMatch:    "（无匹配文章）",
-      linkOpen:   "Enter 打开链接",
-      emailVal:   "暂未公开",
-      eggText:    "Jͤ̀҉̷͍̺̟̳͔̞u̸̙̳͂̿͆ͯ̋̒̇ͨ͟͠ś̳͕͖̬̮̳͋̄t̨̥͖͕̃͌̉̈ͮ̿ ̷͇̾ͬ̋M͚̝̘̞̯̦̌̂͑ͤ̓ͭ̀o͒̌̑̒̎͊͆ͬͬ҉̩̥͎n͖̻̜̰̪ͦͣ͐́͆̀̚ì̙̝ͪ͞k̶̴̺͕͓̹̱͚̪̍ͫ͂̇ͬ̑̉̓̍a̱̋ͦ͗̌̌̊͊̊́.͔̮̐̊̔́̀̕J̖̠͇̝̳̪̩͛̎̑͌u̩̥̓͑̿́̏ͭͫ̀s̢͎͔̞̳̣̻͓͋͋̐̍ͅͅt̜͍͍ͦͦ̀̄̚ ̷̦̖̘̤̱̮̘̪̇ͣ̿͗͆̓M̷̨̘̘̦͖̪̟̱͆̈́ͨ̓ͫ̆ͅo̥̟͓̓ͯn̿̔̑ͧ͛̽͏̡͇͎̳̕ị̹̀ͭ̿̂͟kͩ͑̇҉̨̠͈̼ā̲̣̣͖̠͓̞̞̾.̵̥͈̝͚̘̣̘͍̘̂̿ͫ͞J͎̟̳̺̗̬̰̤ͣ̊u̪̮̞̝̯̣̖̔ͯ́͠s̋̍҉̧̲̗̭͡t̴̼̩͊ͤ͋͐́̋ ̡̫͈̺̗̗̃͛̔͒̒ͥ̇M̛̭̮͎͂̽̌̈̚ͅo̗̫̫͉͉͇͚̎̀͘n͎͓̦͆͑͆ͨͬ̽͘͡i͌̍̀͏̘͈̪̗̙͡k̶̢̩͚̓̐͂͆ͬͧ́a̜̳̘̖͇̲̅͋̍́́́ͅ.̡̲̤̯͇̟ͯͪ̽̿ͯ̍\n\ń̝̦̬̤͖̗͕͎ͬ̂̕͠ ̛̛̾̒̊̈̈̇ͭ̾҉̱̹͙ ̪̖̠̱͎ͧͬͤͯ̄ͣͨ̚̚͘͠ ̼̜͕͍ͮͫ͐̕͞͝J̵̨͈͔̪̘̣̮̄͐ͯ̑͊ͤͩͬ͝u̖̥̗̪̬͛͛̆̐̐͗́̕s̸͓̠̲̟̻̞̤̳̔̊t͔͖̥̻͉̮͓̬͋̈̐͜ ̶͓̤̩͉ͥͪM̶̻̩̽ͣͪ̒́̀o̘͕̠ͤͬ̃̄͢n͍̳̳͔̆̈́ͭͣ̇̓͟ͅị̬̰̤̺̹͉̊ͦ̍ͭ͂̽͑ͫ͡ͅḱ̞͚̖̲͈̽a̸̻̪̜̹͇̭̥̼̹͒̇̾͊ͮͪ̑͑̄͘.̬̓̆̄̒̈̊̚J̜͇̳̣̮̩ͧ̈́̋ͥͬ̏͑u̗͈̝̪̭̲ͨ͗s̢̿ͨ̃ͧ͒͑̈̚҉͖̭̦̲̣̕t͎̗̳̾̓̉̂͑͛ͧ̾͞ͅ ͆̆̏̋̄ͤ͏̳͙͙͚̮̥̙̖͟ͅM̛̞͈̜͖͆̀̈̓̃̚͜o̧̱̻̪̗̱̠̼͈͋n̨̠̐̓ͥ̀̐̐͡ͅi͔̯̺̳̥͔̱̟̽̑ͦ͑͜͞ķ̱͗͑̄͞ḁ̡̣͎̫̰̣͕ͥ͒̀.̷͎͆̾͑̓͛̀̒\n\nJͤ̀҉̷͍̺̟̳͔̞u̸̙̳͂̿͆ͯ̋̒̇ͨ͟͠ś̳͕͖̬̮̳͋̄t̨̥͖͕̃͌̉̈ͮ̿ ̷͇̾ͬ̋M͚̝̘̞̯̦̌̂͑ͤ̓ͭ̀o͒̌̑̒̎͊͆ͬͬ҉̩̥͎n͖̻̜̰̪ͦͣ͐́͆̀̚ì̙̝ͪ͞k̶̴̺͕͓̹̱͚̪̍ͫ͂̇ͬ̑̉̓̍a̱̋ͦ͗̌̌̊͊̊́.͔̮̐̊̔́̀̕J̖̠͇̝̳̪̩͛̎̑͌u̩̥̓͑̿́̏ͭͫ̀s̢͎͔̞̳̣̻͓͋͋̐̍ͅͅt̜͍͍ͦͦ̀̄̚ ̷̦̖̘̤̱̮̘̪̇ͣ̿͗͆̓M̷̨̘̘̦͖̪̟̱͆̈́ͨ̓ͫ̆ͅo̥̟͓̓ͯn̿̔̑ͧ͛̽͏̡͇͎̳̕ị̹̀ͭ̿̂͟kͩ͑̇҉̨̠͈̼ā̲̣̣͖̠͓̞̞̾.̵̥͈̝͚̘̣̘͍̘̂̿ͫ͞J͎̟̳̺̗̬̰̤ͣ̊u̪̮̞̝̯̣̖̔ͯ́͠s̋̍҉̧̲̗̭͡t̴̼̩͊ͤ͋͐́̋ ̡̫͈̺̗̗̃͛̔͒̒ͥ̇M̛̭̮͎͂̽̌̈̚ͅo̗̫̫͉͉͇͚̎̀͘n͎͓̦͆͑͆ͨͬ̽͘͡i͌̍̀͏̘͈̪̗̙͡k̶̢̩͚̓̐͂͆ͬͧ́a̜̳̘̖͇̲̅͋̍́́́ͅ.̡̲̤̯͇̟ͯͪ̽̿ͯ̍\n\ń̝̦̬̤͖̗͕͎ͬ̂̕͠ ̛̛̾̒̊̈̈̇ͭ̾҉̱̹͙ ̪̖̠̱͎ͧͬͤͯ̄ͣͨ̚̚͘͠ ̼̜͕͍ͮͫ͐̕͞͝J̵̨͈͔̪̘̣̮̄͐ͯ̑͊ͤͩͬ͝u̖̥̗̪̬͛͛̆̐̐͗́̕s̸͓̠̲̟̻̞̤̳̔̊t͔͖̥̻͉̮͓̬͋̈̐͜ ̶͓̤̩͉ͥͪM̶̻̩̽ͣͪ̒́̀o̘͕̠ͤͬ̃̄͢n͍̳̳͔̆̈́ͭͣ̇̓͟ͅị̬̰̤̺̹͉̊ͦ̍ͭ͂̽͑ͫ͡ͅḱ̞͚̖̲͈̽a̸̻̪̜̹͇̭̥̼̹͒̇̾͊ͮͪ̑͑̄͘.̬̓̆̄̒̈̊̚J̜͇̳̣̮̩ͧ̈́̋ͥͬ̏͑u̗͈̝̪̭̲ͨ͗s̢̿ͨ̃ͧ͒͑̈̚҉͖̭̦̲̣̕t͎̗̳̾̓̉̂͑͛ͧ̾͞ͅ ͆̆̏̋̄ͤ͏̳͙͙͚̮̥̙̖͟ͅM̛̞͈̜͖͆̀̈̓̃̚͜o̧̱̻̪̗̱̠̼͈͋n̨̠̐̓ͥ̀̐̐͡ͅi͔̯̺̳̥͔̱̟̽̑ͦ͑͜͞ķ̱͗͑̄͞ḁ̡̣͎̫̰̣͕ͥ͒̀.̷͎͆̾͑̓͛̀̒\n\nJͤ̀҉̷͍̺̟̳͔̞u̸̙̳͂̿͆ͯ̋̒̇ͨ͟͠ś̳͕͖̬̮̳͋̄t̨̥͖͕̃͌̉̈ͮ̿ ̷͇̾ͬ̋M͚̝̘̞̯̦̌̂͑ͤ̓ͭ̀o͒̌̑̒̎͊͆ͬͬ҉̩̥͎n͖̻̜̰̪ͦͣ͐́͆̀̚ì̙̝ͪ͞k̶̴̺͕͓̹̱͚̪̍ͫ͂̇ͬ̑̉̓̍a̱̋ͦ͗̌̌̊͊̊́.͔̮̐̊̔́̀̕J̖̠͇̝̳̪̩͛̎̑͌u̩̥̓͑̿́̏ͭͫ̀s̢͎͔̞̳̣̻͓͋͋̐̍ͅͅt̜͍͍ͦͦ̀̄̚ ̷̦̖̘̤̱̮̘̪̇ͣ̿͗͆̓M̷̨̘̘̦͖̪̟̱͆̈́ͨ̓ͫ̆ͅo̥̟͓̓ͯn̿̔̑ͧ͛̽͏̡͇͎̳̕ị̹̀ͭ̿̂͟kͩ͑̇҉̨̠͈̼ā̲̣̣͖̠͓̞̞̾.̵̥͈̝͚̘̣̘͍̘̂̿ͫ͞J͎̟̳̺̗̬̰̤ͣ̊u̪̮̞̝̯̣̖̔ͯ́͠s̋̍҉̧̲̗̭͡t̴̼̩͊ͤ͋͐́̋ ̡̫͈̺̗̗̃͛̔͒̒ͥ̇M̛̭̮͎͂̽̌̈̚ͅo̗̫̫͉͉͇͚̎̀͘n͎͓̦͆͑͆ͨͬ̽͘͡i͌̍̀͏̘͈̪̗̙͡k̶̢̩͚̓̐͂͆ͬͧ́a̜̳̘̖͇̲̅͋̍́́́ͅ.̡̲̤̯͇̟ͯͪ̽̿ͯ̍"
-    }
-  };
-  function t(key){ return T[lang][key]; }
 
   /* ========== ANIMATED NOISE ========== */
   var noiseCanvas = document.getElementById("noise-canvas");
@@ -1002,36 +945,21 @@ var FRIEND_LINKS = [];
   function updateFooter() {
     var parts = [];
     if (current && current.items && current.items.length) {
-      parts.push(t("nav"));
-      parts.push(t("enter"));
+      parts.push("↑↓ 选择");
+      parts.push("Enter 确认");
     }
     if (blogSearchMode) {
       parts.push("Esc \u00d7");
     } else if (isEasterEgg() || screens.length > 0) {
-      parts.push(t("back"));
+      parts.push("Esc 返回");
     } else if (current && current._isMain) {
       parts.push("Esc ?");
     }
     if (current && current._isBlogList && !blogSearchMode) {
-      parts.push("/ " + t("searchHint"));
-      parts.push("Ctrl+\u23CE " + t("ctrlEnterHint"));
-    }
-    if (!blogSearchMode) {
-      parts.push(t("langHint"));
+      parts.push("/ " + "搜索");
+      parts.push("Ctrl+\u23CE " + "新标签页打开");
     }
     footer.textContent = parts.join("  |  ");
-  }
-
-  /* ---------- language toggle ---------- */
-  function toggleLang(){
-    lang = (lang === "en") ? "zh" : "en";
-    blogSearchMode = false;
-    blogSearchQuery = '';
-    screens = [];
-    current = mainMenuScreen();
-    current._isMain = true;
-    updateURL('/');
-    render();
   }
 
   /* ---------- keyboard ---------- */
@@ -1063,9 +991,6 @@ var FRIEND_LINKS = [];
       return;
     }
 
-    if (e.key === "r" || e.key === "R") {
-      e.preventDefault(); toggleLang(); return;
-    }
     if (!current) return;
 
     /* ── Ctrl/Cmd+Enter: open in new tab ── */
@@ -1140,15 +1065,15 @@ var FRIEND_LINKS = [];
     return {
       selected: 0,
       items: [
-        { label: t("about"),   action: function () { pushScreen(aboutScreen()); } },
-        { label: t("blog"),    action: function () { pushScreen(blogListScreen()); updateURL('/posts/'); } },
-        { label: t("links"),   action: function () { pushScreen(linksScreen()); } },
-        { label: t("contact"), action: function () { pushScreen(contactScreen()); } }
+        { label: "个人介绍",   action: function () { pushScreen(aboutScreen()); } },
+        { label: "个人博客",    action: function () { pushScreen(blogListScreen()); updateURL('/posts/'); } },
+        { label: "友链",   action: function () { pushScreen(linksScreen()); } },
+        { label: "联系方式", action: function () { pushScreen(contactScreen()); } }
       ],
       render: function (self) {
-        return '<div class="section-title">' + escHTML(t("welcome")) + '<span class="cursor">_</span></div>\n' +
-          '<div class="content-block">' + escHTML(t("intro").replace('%n%', (BLOG_POSTS||[]).length)) + '</div>\n\n' +
-          '<div class="section-title">' + escHTML(t("mainMenu")) + '</div>\n' +
+        return '<div class="section-title">' + escHTML("欢迎来到 X-02Y 的个人终端") + '<span class="cursor">_</span></div>\n' +
+          '<div class="content-block">' + escHTML("系统就绪。博客数 " + (BLOG_POSTS||[]).length) + '</div>\n\n' +
+          '<div class="section-title">' + escHTML("主菜单") + '</div>\n' +
           menuHTML(self.items, self.selected);
       }
     };
@@ -1160,9 +1085,9 @@ var FRIEND_LINKS = [];
       selected: 0,
       items: [],
       render: function () {
-        return '<div class="section-title">' + escHTML(t("aboutTitle")) + '</div>\n' +
-          '<div class="content-block">' + escHTML(t("aboutBody")) + '</div>' +
-          '<div class="back-hint">' + escHTML(t("backHint")) + '</div>';
+        return '<div class="section-title">' + escHTML("个人介绍") + '</div>\n' +
+          '<div class="content-block">' + escHTML("ID    : X-02Y\n方向  : 机器学习 / Scaling Law / 奇怪小玩意\n日常  : 读论文，摸鱼") + '</div>' +
+          '<div class="back-hint">' + escHTML("按 Esc 返回") + '</div>';
       }
     };
   }
@@ -1191,17 +1116,17 @@ var FRIEND_LINKS = [];
           };
         });
         if (!self.items.length) {
-          self.items = [{ label: blogSearchMode ? t("noMatch") : t("noPosts") }];
+          self.items = [{ label: blogSearchMode ? "（无匹配文章）" : "（暂无文章）" }];
         }
         if (self.selected >= self.items.length) self.selected = Math.max(0, self.items.length - 1);
         var searchBar = '';
         if (blogSearchMode) {
           searchBar = '<div class="search-bar">&gt; ' + escHTML(blogSearchQuery) + '<span class="cursor">_</span></div>';
         }
-        return '<div class="section-title">' + escHTML(t("blogTitle")) + '</div>\n' +
+        return '<div class="section-title">' + escHTML("个人博客 — 文章列表") + '</div>\n' +
           searchBar +
           menuHTML(self.items, self.selected) +
-          '<div class="back-hint">' + escHTML(t("backHint")) + '</div>';
+          '<div class="back-hint">' + escHTML("按 Esc 返回") + '</div>';
       }
     };
   }
@@ -1291,7 +1216,7 @@ var FRIEND_LINKS = [];
         return '<div class="section-title">' + escHTML(postMeta.title) + '</div>\n' +
           '<div style="color:var(--text-dim);margin-bottom:.75rem">' + escHTML(postMeta.date) + '</div>\n' +
           '<div class="md-content">' + renderMd(mdContent) + '</div>' +
-          '<div class="back-hint">' + escHTML(t("backHint")) + '</div>';
+          '<div class="back-hint">' + escHTML("按 Esc 返回") + '</div>';
       }
     };
   }
@@ -1302,12 +1227,12 @@ var FRIEND_LINKS = [];
       selected: 0,
       items: [],
       render: function () {
-        return '<div class="section-title">' + escHTML(t("contactTitle")) + '</div>\n' +
+        return '<div class="section-title">' + escHTML("联系方式") + '</div>\n' +
           '<div class="content-block">' +
           escHTML("GitHub : https://github.com/X-02Y\n") +
-          escHTML("Email  : " + t("emailVal")) +
+          escHTML("Email  : " + "暂未公开") +
           '</div>' +
-          '<div class="back-hint">' + escHTML(t("backHint")) + '</div>';
+          '<div class="back-hint">' + escHTML("按 Esc 返回") + '</div>';
       }
     };
   }
@@ -1322,15 +1247,15 @@ var FRIEND_LINKS = [];
       };
     });
     if (!items.length) {
-      items = [{ label: lang === 'zh' ? '\uff08\u6682\u65e0\u53cb\u94fe\uff09' : '(No links yet)' }];
+      items = [{ label: '\uff08\u6682\u65e0\u53cb\u94fe\uff09' }];
     }
     return {
       selected: 0,
       items: items,
       render: function (self) {
-        return '<div class="section-title">' + escHTML(t("linksTitle")) + '</div>\n' +
+        return '<div class="section-title">' + escHTML("友情链接") + '</div>\n' +
           menuHTML(self.items, self.selected) +
-          '<div class="back-hint">' + escHTML(t("backHint") + '  |  ' + t("linkOpen")) + '</div>';
+          '<div class="back-hint">' + escHTML("按 Esc 返回" + '  |  ' + "Enter 打开链接") + '</div>';
       }
     };
   }

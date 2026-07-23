@@ -1,0 +1,1438 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>X-02Y | Terminal</title>
+<!-- KaTeX for math rendering -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"/>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<!-- Marked.js for Markdown -->
+<script src="https://cdn.jsdelivr.net/npm/marked@4.3.0/marked.min.js"></script>
+<style>
+:root {
+  --bg: #010301;
+  --screen: #020802;
+  --text: #39d94e;
+  --text-dim: #1b8a2c;
+  --highlight: #0a2a0c;
+  --line: #185a1d;
+  --glow: rgba(57,217,78,.6);
+  --glow-soft: rgba(57,217,78,.15);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+
+body{
+  min-height:100vh;
+  background:#000;
+  color:var(--text);
+  font-family:"Courier New",Monaco,"Lucida Console",monospace;
+  display:flex;justify-content:center;align-items:center;
+  padding:0;
+  line-height:1.65;
+  overflow:hidden;
+}
+
+/* === CRT SCREEN (full viewport with edge distortion) === */
+#terminal{
+  position:relative;
+  width:100vw;
+  height:100vh;
+  background:var(--screen);
+  box-shadow:
+    inset 0 0 120px rgba(0,0,0,.95),
+    inset 0 0 50px rgba(0,0,0,.7);
+  display:flex;flex-direction:column;
+  overflow:hidden;
+  animation:crt-jitter 0.12s infinite;
+}
+
+/* ── CRT edge warp (barrel distortion via SVG filter) ── */
+svg.crt-filter{position:absolute;width:0;height:0;pointer-events:none}
+#terminal{filter:url(#barrel-distortion)}
+
+/* ── Scanline overlay ── */
+#terminal::before{
+  content:"";
+  position:absolute;inset:0;
+  background:repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 1px,
+    rgba(0,0,0,.45) 1px,
+    rgba(0,0,0,.45) 3px
+  );
+  pointer-events:none;
+  z-index:10;
+}
+
+/* ── RGB sub-pixel columns ── */
+#terminal::after{
+  content:"";
+  position:absolute;inset:0;
+  background:repeating-linear-gradient(
+    to right,
+    rgba(255,0,0,.03) 0px,
+    rgba(0,255,0,.03) 1px,
+    rgba(0,0,255,.03) 2px,
+    transparent 3px
+  );
+  pointer-events:none;
+  z-index:11;
+}
+
+/* ── Animated noise grain (canvas-driven) ── */
+#noise-canvas{
+  position:absolute;inset:0;
+  width:100%;height:100%;
+  pointer-events:none;
+  z-index:9;
+  opacity:.07;
+  mix-blend-mode:screen;
+}
+
+/* ── Static noise texture fallback ── */
+.noise-overlay{
+  position:absolute;inset:0;
+  pointer-events:none;
+  z-index:8;
+  opacity:.05;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='5' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation:noise-shift .08s steps(3) infinite;
+}
+@keyframes noise-shift{
+  0%{transform:translate(0,0)}
+  33%{transform:translate(-1px,1px)}
+  66%{transform:translate(1px,-1px)}
+  100%{transform:translate(0,0)}
+}
+
+/* ── Vignette (CRT edge darkening) ── */
+.vignette{
+  position:absolute;inset:0;
+  pointer-events:none;
+  z-index:7;
+  background:radial-gradient(ellipse at center, transparent 30%, rgba(0,0,0,.6) 70%, rgba(0,0,0,.95) 100%);
+}
+
+/* ── Edge phosphor glow ── */
+.edge-glow{
+  position:absolute;inset:0;
+  pointer-events:none;
+  z-index:6;
+  box-shadow:
+    inset 0 0 80px rgba(57,217,78,.04),
+    inset 0 0 200px rgba(0,0,0,.8);
+}
+
+/* ── Screen reflection / glare ── */
+.screen-glare{
+  position:absolute;
+  top:-20%;left:-20%;
+  width:140%;height:60%;
+  pointer-events:none;
+  z-index:13;
+  background:radial-gradient(ellipse at 30% 20%, rgba(255,255,255,.03) 0%, transparent 60%);
+  transform:rotate(-8deg);
+}
+
+/* ── Horizontal sweep scanline ── */
+.scanline-sweep{
+  position:absolute;
+  top:0;left:0;right:0;
+  height:4px;
+  background:linear-gradient(to bottom,
+    transparent,
+    rgba(57,217,78,.08),
+    rgba(57,217,78,.12),
+    rgba(57,217,78,.08),
+    transparent
+  );
+  pointer-events:none;
+  z-index:12;
+  animation:sweep 3.5s linear infinite;
+}
+@keyframes sweep{
+  0%{top:-4px}
+  100%{top:100%}
+}
+
+/* ── Phosphor afterglow / bloom ── */
+.phosphor-bloom{
+  position:absolute;inset:0;
+  pointer-events:none;
+  z-index:5;
+  background:radial-gradient(ellipse at center, rgba(57,217,78,.03) 0%, transparent 70%);
+  animation:bloom-pulse 4s ease-in-out infinite;
+}
+@keyframes bloom-pulse{
+  0%,100%{opacity:.6}
+  50%{opacity:1}
+}
+
+/* ── Screen jitter / flicker ── */
+@keyframes crt-jitter{
+  0%{transform:translate(0,0)}
+  20%{transform:translate(0.4px,0)}
+  40%{transform:translate(-0.3px,0.2px)}
+  60%{transform:translate(0.2px,-0.2px)}
+  80%{transform:translate(-0.4px,0)}
+  100%{transform:translate(0,0)}
+}
+
+/* ── Chromatic aberration on text ── */
+@keyframes chromatic-shift{
+  0%{text-shadow:
+    -0.6px 0 rgba(255,0,0,.25),
+    0.6px 0 rgba(0,100,255,.25),
+    0 0 5px var(--glow),
+    0 0 15px var(--glow-soft)}
+  50%{text-shadow:
+    -0.8px 0 rgba(255,0,0,.3),
+    0.8px 0 rgba(0,100,255,.3),
+    0 0 6px var(--glow),
+    0 0 18px var(--glow-soft)}
+  100%{text-shadow:
+    -0.6px 0 rgba(255,0,0,.25),
+    0.6px 0 rgba(0,100,255,.25),
+    0 0 5px var(--glow),
+    0 0 15px var(--glow-soft)}
+}
+
+/* === CONTENT AREAS === */
+#header{
+  position:relative;
+  z-index:15;
+  padding:.75rem 1.2rem;
+  border-bottom:2px solid var(--line);
+  color:var(--text-dim);
+  font-size:.82rem;
+  letter-spacing:2px;
+  animation:chromatic-shift 3s ease-in-out infinite;
+}
+#body{
+  position:relative;
+  z-index:15;
+  flex:1;
+  padding:1.25rem 1.2rem 1.5rem;
+  overflow-y:auto;
+  outline:none;
+  animation:chromatic-shift 3s ease-in-out infinite;
+}
+#footer{
+  position:relative;
+  z-index:15;
+  padding:.5rem 1.2rem;
+  border-top:2px solid var(--line);
+  color:var(--text-dim);
+  font-size:.78rem;
+  animation:chromatic-shift 3s ease-in-out infinite;
+}
+
+/* Scrollbar styling */
+#body::-webkit-scrollbar{width:4px}
+#body::-webkit-scrollbar-track{background:transparent}
+#body::-webkit-scrollbar-thumb{background:var(--text-dim);border-radius:2px}
+
+/* === MENU === */
+.menu-item{
+  padding:.4rem .6rem;
+  cursor:pointer;
+  white-space:pre;
+  border-left:3px solid transparent;
+  transition:none;
+  position:relative;
+}
+.menu-item.selected{
+  background:var(--highlight);
+  color:#8dff9c;
+  border-left:3px solid var(--text);
+  text-shadow:
+    -0.8px 0 rgba(255,0,0,.35),
+    0.8px 0 rgba(0,100,255,.35),
+    0 0 10px rgba(141,255,156,.8),
+    0 0 20px rgba(141,255,156,.3);
+}
+.menu-item::before{
+  content:"  ";
+  display:inline-block;width:1.2rem;
+}
+.menu-item.selected::before{
+  content:"▸ ";
+}
+
+/* Blinking cursor */
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+.cursor{
+  animation:blink 1s step-end infinite;
+  text-shadow:0 0 8px var(--glow);
+}
+
+/* Content blocks */
+.section-title{
+  color:var(--text-dim);
+  margin-bottom:.75rem;
+  border-bottom:2px dashed var(--line);
+  padding-bottom:.4rem;
+  text-transform:uppercase;
+  letter-spacing:3px;
+  font-size:.85rem;
+}
+.content-block{
+  white-space:pre-wrap;
+  word-wrap:break-word;
+  margin:.5rem 0;
+}
+.back-hint{
+  margin-top:1rem;
+  color:var(--text-dim);
+  font-size:.82rem;
+  opacity:.6;
+}
+
+/* Blog post markdown content */
+.md-content{
+  line-height:1.7;
+  word-wrap:break-word;
+}
+.md-content h1,.md-content h2,.md-content h3{
+  color:var(--text);
+  margin:1rem 0 .5rem;
+  text-shadow:0 0 6px var(--glow);
+}
+.md-content h1{font-size:1.1rem;border-bottom:1px dashed var(--line);padding-bottom:.3rem}
+.md-content h2{font-size:1rem}
+.md-content h3{font-size:.9rem}
+.md-content p{margin:.5rem 0}
+.md-content strong{color:#8dff9c;text-shadow:0 0 4px var(--glow)}
+.md-content em{color:var(--text-dim);font-style:italic}
+.md-content code{
+  background:rgba(57,217,78,.08);
+  border:1px solid var(--line);
+  padding:.1rem .3rem;
+  font-size:.85em;
+  border-radius:2px;
+}
+.md-content pre{
+  background:rgba(0,0,0,.4);
+  border:1px solid var(--line);
+  padding:.6rem .8rem;
+  margin:.6rem 0;
+  overflow-x:auto;
+  font-size:.82rem;
+  line-height:1.5;
+}
+.md-content pre code{
+  background:none;
+  border:none;
+  padding:0;
+}
+.md-content ul,.md-content ol{
+  padding-left:1.5rem;
+  margin:.4rem 0;
+}
+.md-content li{margin:.2rem 0}
+.md-content a{
+  color:#8dff9c;
+  text-decoration:underline;
+  text-underline-offset:2px;
+}
+.md-content blockquote{
+  border-left:3px solid var(--line);
+  padding-left:.8rem;
+  color:var(--text-dim);
+  margin:.5rem 0;
+  font-style:italic;
+}
+.md-content hr{
+  border:none;
+  border-top:1px dashed var(--line);
+  margin:.8rem 0;
+}
+/* Markdown images (CRT styled) */
+.md-content .md-img-wrap{
+  margin:.6rem 0;
+  position:relative;
+  display:block;
+  max-width:100%;
+}
+.md-content .md-img-wrap img{
+  max-width:100%;
+  height:auto;
+  display:block;
+  filter:brightness(.85) contrast(1.1) saturate(.7) sepia(.15);
+  border:1px solid var(--line);
+}
+.md-content .md-img-wrap::after{
+  content:"";
+  position:absolute;inset:0;
+  pointer-events:none;
+  background:repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 2px,
+    rgba(0,0,0,.15) 2px,
+    rgba(0,0,0,.15) 4px
+  );
+  mix-blend-mode:multiply;
+}
+.md-content .md-img-cap{
+  color:var(--text-dim);
+  font-size:.75rem;
+  margin-top:.2rem;
+  opacity:.7;
+}
+/* KaTeX math styling */
+.md-content .katex{color:var(--text)}
+.md-content .katex-display{
+  margin:.8rem 0;
+  overflow-x:auto;
+  overflow-y:hidden;
+}
+.md-content .math-inline{display:inline}
+.md-content .math-block{
+  display:block;
+  text-align:center;
+  margin:.8rem 0;
+}
+
+/* Blog search bar */
+.search-bar{
+  padding:.3rem 0;
+  margin-bottom:.5rem;
+  color:var(--text);
+  font-size:.85rem;
+  border-bottom:1px dashed var(--line);
+}
+
+/* === LOADING OVERLAY (Chibi Monika) === */
+#loading-overlay{
+  position:absolute;inset:0;
+  background:var(--screen);
+  z-index:45;
+  display:none;
+  align-items:center;
+  justify-content:center;
+  flex-direction:column;
+  gap:.8rem;
+}
+#loading-overlay.active{display:flex}
+#loading-sprite{
+  width:80px;height:80px;
+  object-fit:contain;
+  image-rendering:pixelated;
+  transition:transform .1s;
+}
+#loading-sprite.jump{
+  animation:monika-jump .6s ease-out;
+}
+@keyframes monika-jump{
+  0%{transform:translateY(0)}
+  35%{transform:translateY(-28px)}
+  55%{transform:translateY(-28px)}
+  100%{transform:translateY(0)}
+}
+#loading-text{
+  color:var(--text);
+  font-size:.85rem;
+  letter-spacing:1px;
+  text-shadow:0 0 6px var(--glow);
+}
+
+/* === MASCOT (main page chibi) === */
+#mascot{
+  position:absolute;
+  bottom:3.5rem;
+  z-index:16;
+  cursor:grab;
+  display:none;
+  transition:left 2s ease-in-out;
+}
+#mascot.active{display:block}
+#mascot.dragging{
+  cursor:grabbing;
+  transition:none;
+}
+#mascot-glitch{
+  position:absolute;
+  top:-20px;left:-20px;
+  width:160px;height:160px;
+  pointer-events:none;
+  opacity:0;
+  transition:opacity .1s;
+}
+#mascot.dragging #mascot-glitch{opacity:1}
+#mascot img{
+  width:120px;height:120px;
+  object-fit:contain;
+  image-rendering:pixelated;
+  filter:brightness(.9) saturate(.7);
+  opacity:.55;
+}
+#mascot.flip img{transform:scaleX(-1)}
+#mascot.hop img{
+  animation:mascot-hop .5s ease-out;
+}
+@keyframes mascot-hop{
+  0%{transform:translateY(0)}
+  40%{transform:translateY(-32px)}
+  100%{transform:translateY(0)}
+}
+#mascot.flip.hop img{
+  animation:mascot-hop-flip .5s ease-out;
+}
+@keyframes mascot-hop-flip{
+  0%{transform:scaleX(-1) translateY(0)}
+  40%{transform:scaleX(-1) translateY(-32px)}
+  100%{transform:scaleX(-1) translateY(0)}
+}
+
+/* === BOOT SEQUENCE === */
+#boot-overlay{
+  position:absolute;inset:0;
+  background:var(--screen);
+  z-index:50;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex-direction:column;
+  font-size:.85rem;
+  color:var(--text-dim);
+  animation:chromatic-shift 3s ease-in-out infinite;
+}
+#boot-text{
+  white-space:pre-wrap;
+  text-align:left;
+  max-width:80%;
+  line-height:1.8;
+}
+
+/* Horizontal tear / glitch band */
+.glitch-band{
+  position:absolute;
+  left:0;right:0;
+  height:2px;
+  background:rgba(57,217,78,.15);
+  pointer-events:none;
+  z-index:14;
+  opacity:0;
+  animation:glitch-appear 8s ease-in-out infinite;
+}
+.glitch-band:nth-child(10){top:23%;animation-delay:0s}
+.glitch-band:nth-child(11){top:67%;animation-delay:3s}
+@keyframes glitch-appear{
+  0%,92%,100%{opacity:0;transform:scaleX(1)}
+  94%{opacity:1;transform:scaleX(1.02) translateX(2px)}
+  96%{opacity:.5;transform:scaleX(0.98) translateX(-1px)}
+  98%{opacity:1;transform:scaleX(1.01) translateX(1px)}
+}
+
+/* Interlace flicker */
+.interlace{
+  position:absolute;inset:0;
+  pointer-events:none;
+  z-index:12;
+  background:repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 3px,
+    rgba(57,217,78,.015) 3px,
+    rgba(57,217,78,.015) 6px
+  );
+  animation:interlace-flick .5s steps(2) infinite;
+}
+
+/* Easter egg screen styles */
+.egg-ascii{
+  color:var(--text-dim);
+  font-size:.7rem;
+  line-height:1.3;
+  opacity:.8;
+  margin-bottom:1rem;
+}
+.egg-quote{
+  color:var(--text);
+  font-style:italic;
+  margin:.8rem 0;
+  text-shadow:0 0 10px var(--glow);
+}
+@keyframes interlace-flick{
+  0%{transform:translateY(0)}
+  100%{transform:translateY(3px)}
+}
+</style>
+</head>
+<body>
+
+<!-- SVG filter for CRT barrel distortion -->
+<svg class="crt-filter" xmlns="http://www.w3.org/2000/svg">
+  <filter id="barrel-distortion">
+    <feTurbulence type="turbulence" baseFrequency="0.015 0.015" numOctaves="1" seed="2" result="warp"/>
+    <feDisplacementMap in="SourceGraphic" in2="warp" scale="6" xChannelSelector="R" yChannelSelector="G" result="distorted"/>
+    <feGaussianBlur in="distorted" stdDeviation="0.3" result="blurred"/>
+    <feComposite in="blurred" in2="SourceGraphic" operator="arithmetic" k1="0" k2="0.7" k3="0.3" k4="0"/>
+  </filter>
+</svg>
+
+<div id="terminal">
+  <!-- CRT effect layers -->
+  <canvas id="noise-canvas"></canvas>
+  <div class="noise-overlay"></div>
+  <div class="vignette"></div>
+  <div class="phosphor-bloom"></div>
+  <div class="edge-glow"></div>
+  <div class="screen-glare"></div>
+  <div class="scanline-sweep"></div>
+  <div class="interlace"></div>
+  <div class="glitch-band"></div>
+  <div class="glitch-band"></div>
+
+  <!-- Boot overlay -->
+  <div id="boot-overlay"><div id="boot-text"></div></div>
+
+  <!-- Loading overlay (chibi Monika) -->
+  <div id="loading-overlay">
+    <img id="loading-sprite" src="/monika-Q1.png" alt=""/>
+    <div id="loading-text">Loading...</div>
+  </div>
+
+  <div id="header">X-02Y OS v1.0 :: PERSONAL TERMINAL</div>
+  <div id="body" tabindex="0"></div>
+  <div id="footer"></div>
+
+  <!-- Main page mascot -->
+  <div id="mascot"><img src="/monika-Q1.png" alt=""/><canvas id="mascot-glitch" width="160" height="160"></canvas></div>
+</div>
+
+<!-- Blog manifest -->
+<script>
+var BLOG_POSTS = [];
+(function(){
+  var x = new XMLHttpRequest();
+  x.open("GET", "blog/posts.json", false);
+  try { x.send(); if(x.status===200) BLOG_POSTS=JSON.parse(x.responseText); } catch(e){}
+})();
+</script>
+
+<!-- Friend links manifest -->
+<script>
+var FRIEND_LINKS = [];
+(function(){
+  var x = new XMLHttpRequest();
+  x.open("GET", "links.json", false);
+  try { x.send(); if(x.status===200) FRIEND_LINKS=JSON.parse(x.responseText); } catch(e){}
+})();
+</script>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ========== i18n ========== */
+  var lang = "en";
+  var T = {
+    en: {
+      nav:        "↑↓ Navigate",
+      enter:      "Enter Select",
+      back:       "Esc Back",
+      langHint:   "R Toggle 中文",
+      welcome:    "Welcome to X-02Y's Terminal",
+      intro:      "System ready. Blog entries: %n%",
+      mainMenu:   "Main Menu",
+      about:      "About Me",
+      blog:       "Blog",
+      contact:    "Contact",
+      aboutTitle: "About Me",
+      aboutBody:  "Handle  : X-02Y\nFocus   : ML / Scaling Law / Weird Side Projects\nRoutine : Read papers. Slack off.",
+      blogTitle:  "Blog — Posts",
+      noPosts:    "(No posts yet)",
+      backHint:   "Press Esc to return",
+      contactTitle: "Contact",
+      links:      "Links",
+      linksTitle: "Friends & Links",
+      searchHint: "Search",
+      ctrlEnterHint: "New tab",
+      noMatch:    "(No matching posts)",
+      linkOpen:   "Enter to open",
+      emailVal:   ":)",
+      eggText:    "Jͤ̀҉̷͍̺̟̳͔̞u̸̙̳͂̿͆ͯ̋̒̇ͨ͟͠ś̳͕͖̬̮̳͋̄t̨̥͖͕̃͌̉̈ͮ̿ ̷͇̾ͬ̋M͚̝̘̞̯̦̌̂͑ͤ̓ͭ̀o͒̌̑̒̎͊͆ͬͬ҉̩̥͎n͖̻̜̰̪ͦͣ͐́͆̀̚ì̙̝ͪ͞k̶̴̺͕͓̹̱͚̪̍ͫ͂̇ͬ̑̉̓̍a̱̋ͦ͗̌̌̊͊̊́.͔̮̐̊̔́̀̕J̖̠͇̝̳̪̩͛̎̑͌u̩̥̓͑̿́̏ͭͫ̀s̢͎͔̞̳̣̻͓͋͋̐̍ͅͅt̜͍͍ͦͦ̀̄̚ ̷̦̖̘̤̱̮̘̪̇ͣ̿͗͆̓M̷̨̘̘̦͖̪̟̱͆̈́ͨ̓ͫ̆ͅo̥̟͓̓ͯn̿̔̑ͧ͛̽͏̡͇͎̳̕ị̹̀ͭ̿̂͟kͩ͑̇҉̨̠͈̼ā̲̣̣͖̠͓̞̞̾.̵̥͈̝͚̘̣̘͍̘̂̿ͫ͞J͎̟̳̺̗̬̰̤ͣ̊u̪̮̞̝̯̣̖̔ͯ́͠s̋̍҉̧̲̗̭͡t̴̼̩͊ͤ͋͐́̋ ̡̫͈̺̗̗̃͛̔͒̒ͥ̇M̛̭̮͎͂̽̌̈̚ͅo̗̫̫͉͉͇͚̎̀͘n͎͓̦͆͑͆ͨͬ̽͘͡i͌̍̀͏̘͈̪̗̙͡k̶̢̩͚̓̐͂͆ͬͧ́a̜̳̘̖͇̲̅͋̍́́́ͅ.̡̲̤̯͇̟ͯͪ̽̿ͯ̍\n\ń̝̦̬̤͖̗͕͎ͬ̂̕͠ ̛̛̾̒̊̈̈̇ͭ̾҉̱̹͙ ̪̖̠̱͎ͧͬͤͯ̄ͣͨ̚̚͘͠ ̼̜͕͍ͮͫ͐̕͞͝J̵̨͈͔̪̘̣̮̄͐ͯ̑͊ͤͩͬ͝u̖̥̗̪̬͛͛̆̐̐͗́̕s̸͓̠̲̟̻̞̤̳̔̊t͔͖̥̻͉̮͓̬͋̈̐͜ ̶͓̤̩͉ͥͪM̶̻̩̽ͣͪ̒́̀o̘͕̠ͤͬ̃̄͢n͍̳̳͔̆̈́ͭͣ̇̓͟ͅị̬̰̤̺̹͉̊ͦ̍ͭ͂̽͑ͫ͡ͅḱ̞͚̖̲͈̽a̸̻̪̜̹͇̭̥̼̹͒̇̾͊ͮͪ̑͑̄͘.̬̓̆̄̒̈̊̚J̜͇̳̣̮̩ͧ̈́̋ͥͬ̏͑u̗͈̝̪̭̲ͨ͗s̢̿ͨ̃ͧ͒͑̈̚҉͖̭̦̲̣̕t͎̗̳̾̓̉̂͑͛ͧ̾͞ͅ ͆̆̏̋̄ͤ͏̳͙͙͚̮̥̙̖͟ͅM̛̞͈̜͖͆̀̈̓̃̚͜o̧̱̻̪̗̱̠̼͈͋n̨̠̐̓ͥ̀̐̐͡ͅi͔̯̺̳̥͔̱̟̽̑ͦ͑͜͞ķ̱͗͑̄͞ḁ̡̣͎̫̰̣͕ͥ͒̀.̷͎͆̾͑̓͛̀̒\n\nJͤ̀҉̷͍̺̟̳͔̞u̸̙̳͂̿͆ͯ̋̒̇ͨ͟͠ś̳͕͖̬̮̳͋̄t̨̥͖͕̃͌̉̈ͮ̿ ̷͇̾ͬ̋M͚̝̘̞̯̦̌̂͑ͤ̓ͭ̀o͒̌̑̒̎͊͆ͬͬ҉̩̥͎n͖̻̜̰̪ͦͣ͐́͆̀̚ì̙̝ͪ͞k̶̴̺͕͓̹̱͚̪̍ͫ͂̇ͬ̑̉̓̍a̱̋ͦ͗̌̌̊͊̊́.͔̮̐̊̔́̀̕J̖̠͇̝̳̪̩͛̎̑͌u̩̥̓͑̿́̏ͭͫ̀s̢͎͔̞̳̣̻͓͋͋̐̍ͅͅt̜͍͍ͦͦ̀̄̚ ̷̦̖̘̤̱̮̘̪̇ͣ̿͗͆̓M̷̨̘̘̦͖̪̟̱͆̈́ͨ̓ͫ̆ͅo̥̟͓̓ͯn̿̔̑ͧ͛̽͏̡͇͎̳̕ị̹̀ͭ̿̂͟kͩ͑̇҉̨̠͈̼ā̲̣̣͖̠͓̞̞̾.̵̥͈̝͚̘̣̘͍̘̂̿ͫ͞J͎̟̳̺̗̬̰̤ͣ̊u̪̮̞̝̯̣̖̔ͯ́͠s̋̍҉̧̲̗̭͡t̴̼̩͊ͤ͋͐́̋ ̡̫͈̺̗̗̃͛̔͒̒ͥ̇M̛̭̮͎͂̽̌̈̚ͅo̗̫̫͉͉͇͚̎̀͘n͎͓̦͆͑͆ͨͬ̽͘͡i͌̍̀͏̘͈̪̗̙͡k̶̢̩͚̓̐͂͆ͬͧ́a̜̳̘̖͇̲̅͋̍́́́ͅ.̡̲̤̯͇̟ͯͪ̽̿ͯ̍\n\ń̝̦̬̤͖̗͕͎ͬ̂̕͠ ̛̛̾̒̊̈̈̇ͭ̾҉̱̹͙ ̪̖̠̱͎ͧͬͤͯ̄ͣͨ̚̚͘͠ ̼̜͕͍ͮͫ͐̕͞͝J̵̨͈͔̪̘̣̮̄͐ͯ̑͊ͤͩͬ͝u̖̥̗̪̬͛͛̆̐̐͗́̕s̸͓̠̲̟̻̞̤̳̔̊t͔͖̥̻͉̮͓̬͋̈̐͜ ̶͓̤̩͉ͥͪM̶̻̩̽ͣͪ̒́̀o̘͕̠ͤͬ̃̄͢n͍̳̳͔̆̈́ͭͣ̇̓͟ͅị̬̰̤̺̹͉̊ͦ̍ͭ͂̽͑ͫ͡ͅḱ̞͚̖̲͈̽a̸̻̪̜̹͇̭̥̼̹͒̇̾͊ͮͪ̑͑̄͘.̬̓̆̄̒̈̊̚J̜͇̳̣̮̩ͧ̈́̋ͥͬ̏͑u̗͈̝̪̭̲ͨ͗s̢̿ͨ̃ͧ͒͑̈̚҉͖̭̦̲̣̕t͎̗̳̾̓̉̂͑͛ͧ̾͞ͅ ͆̆̏̋̄ͤ͏̳͙͙͚̮̥̙̖͟ͅM̛̞͈̜͖͆̀̈̓̃̚͜o̧̱̻̪̗̱̠̼͈͋n̨̠̐̓ͥ̀̐̐͡ͅi͔̯̺̳̥͔̱̟̽̑ͦ͑͜͞ķ̱͗͑̄͞ḁ̡̣͎̫̰̣͕ͥ͒̀.̷͎͆̾͑̓͛̀̒\n\nJͤ̀҉̷͍̺̟̳͔̞u̸̙̳͂̿͆ͯ̋̒̇ͨ͟͠ś̳͕͖̬̮̳͋̄t̨̥͖͕̃͌̉̈ͮ̿ ̷͇̾ͬ̋M͚̝̘̞̯̦̌̂͑ͤ̓ͭ̀o͒̌̑̒̎͊͆ͬͬ҉̩̥͎n͖̻̜̰̪ͦͣ͐́͆̀̚ì̙̝ͪ͞k̶̴̺͕͓̹̱͚̪̍ͫ͂̇ͬ̑̉̓̍a̱̋ͦ͗̌̌̊͊̊́.͔̮̐̊̔́̀̕J̖̠͇̝̳̪̩͛̎̑͌u̩̥̓͑̿́̏ͭͫ̀s̢͎͔̞̳̣̻͓͋͋̐̍ͅͅt̜͍͍ͦͦ̀̄̚ ̷̦̖̘̤̱̮̘̪̇ͣ̿͗͆̓M̷̨̘̘̦͖̪̟̱͆̈́ͨ̓ͫ̆ͅo̥̟͓̓ͯn̿̔̑ͧ͛̽͏̡͇͎̳̕ị̹̀ͭ̿̂͟kͩ͑̇҉̨̠͈̼ā̲̣̣͖̠͓̞̞̾.̵̥͈̝͚̘̣̘͍̘̂̿ͫ͞J͎̟̳̺̗̬̰̤ͣ̊u̪̮̞̝̯̣̖̔ͯ́͠s̋̍҉̧̲̗̭͡t̴̼̩͊ͤ͋͐́̋ ̡̫͈̺̗̗̃͛̔͒̒ͥ̇M̛̭̮͎͂̽̌̈̚ͅo̗̫̫͉͉͇͚̎̀͘n͎͓̦͆͑͆ͨͬ̽͘͡i͌̍̀͏̘͈̪̗̙͡k̶̢̩͚̓̐͂͆ͬͧ́a̜̳̘̖͇̲̅͋̍́́́ͅ.̡̲̤̯͇̟ͯͪ̽̿ͯ̍"
+    },
+    zh: {
+      nav:        "↑↓ 选择",
+      enter:      "Enter 确认",
+      back:       "Esc 返回",
+      langHint:   "R Toggle English",
+      welcome:    "欢迎来到 X-02Y 的个人终端",
+      intro:      "系统就绪。博客数 %n%",
+      mainMenu:   "主菜单",
+      about:      "个人介绍",
+      blog:       "个人博客",
+      contact:    "联系方式",
+      aboutTitle: "个人介绍",
+      aboutBody:  "ID    : X-02Y\n方向  : 机器学习 / Scaling Law / 奇怪小玩意\n日常  : 读论文，摸鱼",
+      blogTitle:  "个人博客 — 文章列表",
+      noPosts:    "（暂无文章）",
+      backHint:   "按 Esc 返回",
+      contactTitle: "联系方式",
+      links:      "友链",
+      linksTitle: "友情链接",
+      searchHint: "搜索",
+      ctrlEnterHint: "新标签页打开",
+      noMatch:    "（无匹配文章）",
+      linkOpen:   "Enter 打开链接",
+      emailVal:   "暂未公开",
+      eggText:    "Jͤ̀҉̷͍̺̟̳͔̞u̸̙̳͂̿͆ͯ̋̒̇ͨ͟͠ś̳͕͖̬̮̳͋̄t̨̥͖͕̃͌̉̈ͮ̿ ̷͇̾ͬ̋M͚̝̘̞̯̦̌̂͑ͤ̓ͭ̀o͒̌̑̒̎͊͆ͬͬ҉̩̥͎n͖̻̜̰̪ͦͣ͐́͆̀̚ì̙̝ͪ͞k̶̴̺͕͓̹̱͚̪̍ͫ͂̇ͬ̑̉̓̍a̱̋ͦ͗̌̌̊͊̊́.͔̮̐̊̔́̀̕J̖̠͇̝̳̪̩͛̎̑͌u̩̥̓͑̿́̏ͭͫ̀s̢͎͔̞̳̣̻͓͋͋̐̍ͅͅt̜͍͍ͦͦ̀̄̚ ̷̦̖̘̤̱̮̘̪̇ͣ̿͗͆̓M̷̨̘̘̦͖̪̟̱͆̈́ͨ̓ͫ̆ͅo̥̟͓̓ͯn̿̔̑ͧ͛̽͏̡͇͎̳̕ị̹̀ͭ̿̂͟kͩ͑̇҉̨̠͈̼ā̲̣̣͖̠͓̞̞̾.̵̥͈̝͚̘̣̘͍̘̂̿ͫ͞J͎̟̳̺̗̬̰̤ͣ̊u̪̮̞̝̯̣̖̔ͯ́͠s̋̍҉̧̲̗̭͡t̴̼̩͊ͤ͋͐́̋ ̡̫͈̺̗̗̃͛̔͒̒ͥ̇M̛̭̮͎͂̽̌̈̚ͅo̗̫̫͉͉͇͚̎̀͘n͎͓̦͆͑͆ͨͬ̽͘͡i͌̍̀͏̘͈̪̗̙͡k̶̢̩͚̓̐͂͆ͬͧ́a̜̳̘̖͇̲̅͋̍́́́ͅ.̡̲̤̯͇̟ͯͪ̽̿ͯ̍\n\ń̝̦̬̤͖̗͕͎ͬ̂̕͠ ̛̛̾̒̊̈̈̇ͭ̾҉̱̹͙ ̪̖̠̱͎ͧͬͤͯ̄ͣͨ̚̚͘͠ ̼̜͕͍ͮͫ͐̕͞͝J̵̨͈͔̪̘̣̮̄͐ͯ̑͊ͤͩͬ͝u̖̥̗̪̬͛͛̆̐̐͗́̕s̸͓̠̲̟̻̞̤̳̔̊t͔͖̥̻͉̮͓̬͋̈̐͜ ̶͓̤̩͉ͥͪM̶̻̩̽ͣͪ̒́̀o̘͕̠ͤͬ̃̄͢n͍̳̳͔̆̈́ͭͣ̇̓͟ͅị̬̰̤̺̹͉̊ͦ̍ͭ͂̽͑ͫ͡ͅḱ̞͚̖̲͈̽a̸̻̪̜̹͇̭̥̼̹͒̇̾͊ͮͪ̑͑̄͘.̬̓̆̄̒̈̊̚J̜͇̳̣̮̩ͧ̈́̋ͥͬ̏͑u̗͈̝̪̭̲ͨ͗s̢̿ͨ̃ͧ͒͑̈̚҉͖̭̦̲̣̕t͎̗̳̾̓̉̂͑͛ͧ̾͞ͅ ͆̆̏̋̄ͤ͏̳͙͙͚̮̥̙̖͟ͅM̛̞͈̜͖͆̀̈̓̃̚͜o̧̱̻̪̗̱̠̼͈͋n̨̠̐̓ͥ̀̐̐͡ͅi͔̯̺̳̥͔̱̟̽̑ͦ͑͜͞ķ̱͗͑̄͞ḁ̡̣͎̫̰̣͕ͥ͒̀.̷͎͆̾͑̓͛̀̒\n\nJͤ̀҉̷͍̺̟̳͔̞u̸̙̳͂̿͆ͯ̋̒̇ͨ͟͠ś̳͕͖̬̮̳͋̄t̨̥͖͕̃͌̉̈ͮ̿ ̷͇̾ͬ̋M͚̝̘̞̯̦̌̂͑ͤ̓ͭ̀o͒̌̑̒̎͊͆ͬͬ҉̩̥͎n͖̻̜̰̪ͦͣ͐́͆̀̚ì̙̝ͪ͞k̶̴̺͕͓̹̱͚̪̍ͫ͂̇ͬ̑̉̓̍a̱̋ͦ͗̌̌̊͊̊́.͔̮̐̊̔́̀̕J̖̠͇̝̳̪̩͛̎̑͌u̩̥̓͑̿́̏ͭͫ̀s̢͎͔̞̳̣̻͓͋͋̐̍ͅͅt̜͍͍ͦͦ̀̄̚ ̷̦̖̘̤̱̮̘̪̇ͣ̿͗͆̓M̷̨̘̘̦͖̪̟̱͆̈́ͨ̓ͫ̆ͅo̥̟͓̓ͯn̿̔̑ͧ͛̽͏̡͇͎̳̕ị̹̀ͭ̿̂͟kͩ͑̇҉̨̠͈̼ā̲̣̣͖̠͓̞̞̾.̵̥͈̝͚̘̣̘͍̘̂̿ͫ͞J͎̟̳̺̗̬̰̤ͣ̊u̪̮̞̝̯̣̖̔ͯ́͠s̋̍҉̧̲̗̭͡t̴̼̩͊ͤ͋͐́̋ ̡̫͈̺̗̗̃͛̔͒̒ͥ̇M̛̭̮͎͂̽̌̈̚ͅo̗̫̫͉͉͇͚̎̀͘n͎͓̦͆͑͆ͨͬ̽͘͡i͌̍̀͏̘͈̪̗̙͡k̶̢̩͚̓̐͂͆ͬͧ́a̜̳̘̖͇̲̅͋̍́́́ͅ.̡̲̤̯͇̟ͯͪ̽̿ͯ̍\n\ń̝̦̬̤͖̗͕͎ͬ̂̕͠ ̛̛̾̒̊̈̈̇ͭ̾҉̱̹͙ ̪̖̠̱͎ͧͬͤͯ̄ͣͨ̚̚͘͠ ̼̜͕͍ͮͫ͐̕͞͝J̵̨͈͔̪̘̣̮̄͐ͯ̑͊ͤͩͬ͝u̖̥̗̪̬͛͛̆̐̐͗́̕s̸͓̠̲̟̻̞̤̳̔̊t͔͖̥̻͉̮͓̬͋̈̐͜ ̶͓̤̩͉ͥͪM̶̻̩̽ͣͪ̒́̀o̘͕̠ͤͬ̃̄͢n͍̳̳͔̆̈́ͭͣ̇̓͟ͅị̬̰̤̺̹͉̊ͦ̍ͭ͂̽͑ͫ͡ͅḱ̞͚̖̲͈̽a̸̻̪̜̹͇̭̥̼̹͒̇̾͊ͮͪ̑͑̄͘.̬̓̆̄̒̈̊̚J̜͇̳̣̮̩ͧ̈́̋ͥͬ̏͑u̗͈̝̪̭̲ͨ͗s̢̿ͨ̃ͧ͒͑̈̚҉͖̭̦̲̣̕t͎̗̳̾̓̉̂͑͛ͧ̾͞ͅ ͆̆̏̋̄ͤ͏̳͙͙͚̮̥̙̖͟ͅM̛̞͈̜͖͆̀̈̓̃̚͜o̧̱̻̪̗̱̠̼͈͋n̨̠̐̓ͥ̀̐̐͡ͅi͔̯̺̳̥͔̱̟̽̑ͦ͑͜͞ķ̱͗͑̄͞ḁ̡̣͎̫̰̣͕ͥ͒̀.̷͎͆̾͑̓͛̀̒\n\nJͤ̀҉̷͍̺̟̳͔̞u̸̙̳͂̿͆ͯ̋̒̇ͨ͟͠ś̳͕͖̬̮̳͋̄t̨̥͖͕̃͌̉̈ͮ̿ ̷͇̾ͬ̋M͚̝̘̞̯̦̌̂͑ͤ̓ͭ̀o͒̌̑̒̎͊͆ͬͬ҉̩̥͎n͖̻̜̰̪ͦͣ͐́͆̀̚ì̙̝ͪ͞k̶̴̺͕͓̹̱͚̪̍ͫ͂̇ͬ̑̉̓̍a̱̋ͦ͗̌̌̊͊̊́.͔̮̐̊̔́̀̕J̖̠͇̝̳̪̩͛̎̑͌u̩̥̓͑̿́̏ͭͫ̀s̢͎͔̞̳̣̻͓͋͋̐̍ͅͅt̜͍͍ͦͦ̀̄̚ ̷̦̖̘̤̱̮̘̪̇ͣ̿͗͆̓M̷̨̘̘̦͖̪̟̱͆̈́ͨ̓ͫ̆ͅo̥̟͓̓ͯn̿̔̑ͧ͛̽͏̡͇͎̳̕ị̹̀ͭ̿̂͟kͩ͑̇҉̨̠͈̼ā̲̣̣͖̠͓̞̞̾.̵̥͈̝͚̘̣̘͍̘̂̿ͫ͞J͎̟̳̺̗̬̰̤ͣ̊u̪̮̞̝̯̣̖̔ͯ́͠s̋̍҉̧̲̗̭͡t̴̼̩͊ͤ͋͐́̋ ̡̫͈̺̗̗̃͛̔͒̒ͥ̇M̛̭̮͎͂̽̌̈̚ͅo̗̫̫͉͉͇͚̎̀͘n͎͓̦͆͑͆ͨͬ̽͘͡i͌̍̀͏̘͈̪̗̙͡k̶̢̩͚̓̐͂͆ͬͧ́a̜̳̘̖͇̲̅͋̍́́́ͅ.̡̲̤̯͇̟ͯͪ̽̿ͯ̍"
+    }
+  };
+  function t(key){ return T[lang][key]; }
+
+  /* ========== ANIMATED NOISE ========== */
+  var noiseCanvas = document.getElementById("noise-canvas");
+  var noiseCtx = noiseCanvas.getContext("2d");
+  function resizeNoise(){
+    noiseCanvas.width  = noiseCanvas.offsetWidth / 4;
+    noiseCanvas.height = noiseCanvas.offsetHeight / 4;
+  }
+  resizeNoise();
+  window.addEventListener("resize", resizeNoise);
+
+  function drawNoise(){
+    var w = noiseCanvas.width, h = noiseCanvas.height;
+    var img = noiseCtx.createImageData(w, h);
+    var d = img.data;
+    for(var i=0;i<d.length;i+=4){
+      var v = (Math.random()*255)|0;
+      d[i]=v; d[i+1]=v; d[i+2]=v; d[i+3]=255;
+    }
+    noiseCtx.putImageData(img,0,0);
+    requestAnimationFrame(drawNoise);
+  }
+  drawNoise();
+
+  /* ========== BOOT SEQUENCE ========== */
+  var bootOverlay = document.getElementById("boot-overlay");
+  var bootText = document.getElementById("boot-text");
+  var bootLines = [
+    "BIOS v2.14 ... OK",
+    "Memory test: 640K ... OK",
+    "Phosphor warmup ████████ 100%",
+    "Loading X-02Y OS v1.0 ...",
+    "Initializing terminal ...",
+    "",
+    "READY."
+  ];
+
+  var bootIdx = 0;
+  var bootContent = "";
+  function bootTick(){
+    if(bootIdx < bootLines.length){
+      bootContent += bootLines[bootIdx] + "\n";
+      bootText.textContent = bootContent;
+      bootIdx++;
+      setTimeout(bootTick, 180 + Math.random()*120);
+    } else {
+      setTimeout(function(){
+        bootOverlay.style.transition = "opacity .6s";
+        bootOverlay.style.opacity = "0";
+        setTimeout(function(){
+          bootOverlay.style.display = "none";
+          // Route handling after boot completes
+          var spaRoute = sessionStorage.getItem('spa-route');
+          if (spaRoute) {
+            sessionStorage.removeItem('spa-route');
+            handleRoute(spaRoute);
+          } else if (location.pathname !== '/' && location.pathname !== '/index.html') {
+            handleRoute(location.pathname);
+          }
+        }, 600);
+      }, 400);
+    }
+  }
+  bootTick();
+
+  /* ========== TERMINAL APP ========== */
+  var body = document.getElementById("body");
+  var footer = document.getElementById("footer");
+
+  var screens = [];
+  var current = null;
+
+  var blogSearchMode = false;
+  var blogSearchQuery = '';
+
+  /* ========== LOADING OVERLAY ========== */
+  var loadingEl = document.getElementById("loading-overlay");
+  var loadingSprite = document.getElementById("loading-sprite");
+  var loadingTextEl = document.getElementById("loading-text");
+  var loadingDots = 0;
+  var loadingInterval = null;
+  var jumpTimeout = null;
+
+  function showLoading() {
+    loadingEl.classList.add("active");
+    loadingDots = 0;
+    loadingSprite.src = "/monika-Q1.png";
+    loadingSprite.classList.remove("jump");
+    // Animate dots
+    loadingInterval = setInterval(function() {
+      loadingDots = (loadingDots % 3) + 1;
+      loadingTextEl.textContent = "Loading" + ".".repeat(loadingDots);
+    }, 500);
+    // Chibi jump loop
+    scheduleJump();
+  }
+  function scheduleJump() {
+    jumpTimeout = setTimeout(function() {
+      if (!loadingEl.classList.contains("active")) return;
+      // Switch to jump pose
+      loadingSprite.src = "/monika-Q2.png";
+      loadingSprite.classList.add("jump");
+      // After jump animation ends, land and return to standing
+      setTimeout(function() {
+        loadingSprite.classList.remove("jump");
+        setTimeout(function() {
+          loadingSprite.src = "/monika-Q1.png";
+          if (loadingEl.classList.contains("active")) scheduleJump();
+        }, 1000);
+      }, 600);
+    }, 1200 + Math.random() * 800);
+  }
+  function hideLoading() {
+    loadingEl.classList.remove("active");
+    if (loadingInterval) { clearInterval(loadingInterval); loadingInterval = null; }
+    if (jumpTimeout) { clearTimeout(jumpTimeout); jumpTimeout = null; }
+  }
+
+  /* ========== URL ROUTING ========== */
+  function postSlug(postMeta) {
+    return postMeta.file.replace(/\.md$/, '');
+  }
+  function updateURL(path) {
+    if (history.pushState && location.pathname !== path) {
+      history.pushState({ path: path }, '', path);
+    }
+  }
+  function findPostBySlug(slug) {
+    for (var i = 0; i < BLOG_POSTS.length; i++) {
+      if (postSlug(BLOG_POSTS[i]) === slug) return BLOG_POSTS[i];
+    }
+    return null;
+  }
+  function handleRoute(pathname) {
+    // /posts/ → blog list
+    if (pathname === '/posts/' || pathname === '/posts') {
+      screens = [];
+      current = mainMenuScreen();
+      current._isMain = true;
+      screens.push(current);
+      current = blogListScreen();
+      render();
+      updateURL('/posts/');
+      return true;
+    }
+    // /posts/<slug>/ → specific post
+    var m = pathname.match(/^\/posts\/([^\/]+)\/?$/);
+    if (m) {
+      var post = findPostBySlug(m[1]);
+      if (post) {
+        screens = [];
+        current = mainMenuScreen();
+        current._isMain = true;
+        screens.push(current);
+        current = blogListScreen();
+        screens.push(current);
+        loadAndShowPost(post);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function pushScreen(screen) {
+    screens.push(current);
+    current = screen;
+    render();
+  }
+
+  function popScreen() {
+    if (screens.length > 0) {
+      current = screens.pop();
+      // Update URL when navigating back
+      if (current && current._isMain) updateURL('/');
+      else if (current && current._isBlogList) updateURL('/posts/');
+      render();
+    }
+  }
+  function isEasterEgg(){
+    return current && current._egg === true;
+  }
+  function render() {
+    if (!current) return;
+    body.innerHTML = current.render(current);
+    updateFooter();
+    updateMascot();
+    body.focus();
+  }
+
+  /* ========== MASCOT (main page chibi) ========== */
+  var mascotEl = document.getElementById("mascot");
+  var mascotImg = mascotEl.querySelector("img");
+  var mascotTimer = null;
+  var mascotX = 40; // current left in px
+  var mascotDragging = false;
+
+  function updateMascot() {
+    mascotEl.classList.add("active");
+    if (!mascotTimer) startMascotLoop();
+  }
+  function startMascotLoop() {
+    function tick() {
+      if (!mascotEl.classList.contains("active") || mascotDragging) return;
+      var action = Math.random();
+      if (action < 0.5) {
+        // Walk to a new position
+        var maxW = (mascotEl.parentElement ? mascotEl.parentElement.offsetWidth : 300) - 120;
+        var newX = Math.max(10, Math.min(maxW, mascotX + (Math.random() - 0.5) * 320));
+        // Flip based on actual movement direction
+        if (newX > mascotX) mascotEl.classList.add("flip");
+        else mascotEl.classList.remove("flip");
+        mascotX = newX;
+        mascotEl.style.left = mascotX + 'px';
+      } else if (action < 0.75) {
+        // Jump
+        mascotImg.src = "/monika-Q2.png";
+        mascotEl.classList.add("hop");
+        setTimeout(function() {
+          mascotEl.classList.remove("hop");
+          setTimeout(function() { mascotImg.src = "/monika-Q1.png"; }, 800);
+        }, 500);
+      } else {
+        // Idle flip
+        mascotEl.classList.toggle("flip");
+      }
+      mascotTimer = setTimeout(tick, 2500 + Math.random() * 2000);
+    }
+    mascotEl.style.left = mascotX + 'px';
+    mascotTimer = setTimeout(tick, 1500);
+  }
+
+  // Click mascot to make it jump
+  mascotEl.addEventListener('click', function(e) {
+    if (mascotDragging) return;
+    if (mascotEl.classList.contains('hop')) return;
+    mascotImg.src = '/monika-Q2.png';
+    mascotEl.classList.add('hop');
+    setTimeout(function() {
+      mascotEl.classList.remove('hop');
+      setTimeout(function() { mascotImg.src = '/monika-Q1.png'; }, 800);
+    }, 500);
+  });
+
+  // Drag glitch noise
+  var glitchCanvas = document.getElementById('mascot-glitch');
+  var glitchCtx = glitchCanvas.getContext('2d');
+  var glitchRAF = null;
+  function drawGlitch() {
+    glitchCtx.clearRect(0, 0, 160, 160);
+    var count = 6 + (Math.random() * 6 | 0);
+    for (var i = 0; i < count; i++) {
+      var x = Math.random() * 140 | 0;
+      var y = Math.random() * 140 | 0;
+      var w = 4 + Math.random() * 28 | 0;
+      var h = 2 + Math.random() * 14 | 0;
+      var r = Math.random();
+      if (r < 0.4) glitchCtx.fillStyle = 'rgba(0,255,200,' + (0.25 + Math.random() * 0.4) + ')';
+      else if (r < 0.7) glitchCtx.fillStyle = 'rgba(255,50,100,' + (0.2 + Math.random() * 0.35) + ')';
+      else glitchCtx.fillStyle = 'rgba(255,255,255,' + (0.15 + Math.random() * 0.3) + ')';
+      glitchCtx.fillRect(x, y, w, h);
+    }
+    glitchRAF = requestAnimationFrame(drawGlitch);
+  }
+
+  // Drag mascot
+  var dragOffsetX = 0, dragOffsetY = 0, dragMoved = false;
+  mascotEl.addEventListener('mousedown', function(e) {
+    e.preventDefault();
+    mascotDragging = true;
+    dragMoved = false;
+    mascotEl.classList.add('dragging');
+    mascotImg.src = '/monika-Q2.png';
+    var rect = mascotEl.getBoundingClientRect();
+    dragOffsetX = e.clientX - rect.left;
+    dragOffsetY = e.clientY - rect.top;
+    if (mascotTimer) { clearTimeout(mascotTimer); mascotTimer = null; }
+    glitchRAF = requestAnimationFrame(drawGlitch);
+  });
+  document.addEventListener('mousemove', function(e) {
+    if (!mascotDragging) return;
+    dragMoved = true;
+    var parent = mascotEl.parentElement;
+    var pRect = parent.getBoundingClientRect();
+    var newLeft = e.clientX - pRect.left - dragOffsetX;
+    var newBottom = pRect.bottom - e.clientY - dragOffsetY + (parseFloat(getComputedStyle(mascotEl).bottom) || 0);
+    // Use top instead of bottom for free vertical movement
+    var newTop = e.clientY - pRect.top - dragOffsetY;
+    mascotEl.style.left = newLeft + 'px';
+    mascotEl.style.bottom = 'auto';
+    mascotEl.style.top = newTop + 'px';
+  });
+  document.addEventListener('mouseup', function(e) {
+    if (!mascotDragging) return;
+    mascotDragging = false;
+    mascotEl.classList.remove('dragging');
+    mascotImg.src = '/monika-Q1.png';
+    if (glitchRAF) { cancelAnimationFrame(glitchRAF); glitchRAF = null; }
+    glitchCtx.clearRect(0, 0, 160, 160);
+    // Keep vertical position, convert top to bottom
+    var parent = mascotEl.parentElement;
+    var pRect = parent.getBoundingClientRect();
+    var elRect = mascotEl.getBoundingClientRect();
+    var newBottom = pRect.bottom - elRect.bottom;
+    mascotEl.style.top = 'auto';
+    mascotEl.style.bottom = Math.max(0, newBottom) + 'px';
+    mascotX = parseFloat(mascotEl.style.left) || 0;
+    // Resume walking
+    if (mascotEl.classList.contains('active') && !mascotTimer) startMascotLoop();
+    // Suppress click after drag
+    if (dragMoved) {
+      e.stopPropagation();
+    }
+  });
+
+  function updateFooter() {
+    var parts = [];
+    if (current && current.items && current.items.length) {
+      parts.push(t("nav"));
+      parts.push(t("enter"));
+    }
+    if (blogSearchMode) {
+      parts.push("Esc \u00d7");
+    } else if (isEasterEgg() || screens.length > 0) {
+      parts.push(t("back"));
+    } else if (current && current._isMain) {
+      parts.push("Esc ?");
+    }
+    if (current && current._isBlogList && !blogSearchMode) {
+      parts.push("/ " + t("searchHint"));
+      parts.push("Ctrl+\u23CE " + t("ctrlEnterHint"));
+    }
+    if (!blogSearchMode) {
+      parts.push(t("langHint"));
+    }
+    footer.textContent = parts.join("  |  ");
+  }
+
+  /* ---------- language toggle ---------- */
+  function toggleLang(){
+    lang = (lang === "en") ? "zh" : "en";
+    blogSearchMode = false;
+    blogSearchQuery = '';
+    screens = [];
+    current = mainMenuScreen();
+    current._isMain = true;
+    updateURL('/');
+    render();
+  }
+
+  /* ---------- keyboard ---------- */
+  document.addEventListener("keydown", function (e) {
+    /* ── Blog search mode ── */
+    if (blogSearchMode && current && current._isBlogList) {
+      if (e.key === 'Escape') { e.preventDefault(); blogSearchMode = false; blogSearchQuery = ''; render(); return; }
+      if (e.key === 'Backspace') {
+        e.preventDefault();
+        if (blogSearchQuery.length > 0) blogSearchQuery = blogSearchQuery.slice(0, -1);
+        else blogSearchMode = false;
+        render(); return;
+      }
+      if (e.key === 'ArrowUp') { e.preventDefault(); var it = current.items||[]; if(it.length){current.selected=(current.selected-1+it.length)%it.length;render();} return; }
+      if (e.key === 'ArrowDown') { e.preventDefault(); var it = current.items||[]; if(it.length){current.selected=(current.selected+1)%it.length;render();} return; }
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+        e.preventDefault(); var it = current.items||[];
+        if (it.length && it[current.selected] && it[current.selected]._post) openPostInNewTab(it[current.selected]._post);
+        return;
+      }
+      if (e.key === 'Enter') {
+        e.preventDefault(); var it = current.items||[];
+        if (it.length && it[current.selected] && it[current.selected].action) { blogSearchMode=false; blogSearchQuery=''; it[current.selected].action(); }
+        return;
+      }
+      if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault(); blogSearchQuery += e.key; current.selected = 0; render(); return;
+      }
+      return;
+    }
+
+    if (e.key === "r" || e.key === "R") {
+      e.preventDefault(); toggleLang(); return;
+    }
+    if (!current) return;
+
+    /* ── Ctrl/Cmd+Enter: open in new tab ── */
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      if (current._isBlogList) {
+        var it = current.items||[];
+        if (it.length && it[current.selected] && it[current.selected]._post) openPostInNewTab(it[current.selected]._post);
+      }
+      return;
+    }
+
+    var items = current.items || [];
+    switch (e.key) {
+      case "ArrowUp":
+        e.preventDefault();
+        if (items.length) { current.selected = (current.selected - 1 + items.length) % items.length; render(); }
+        break;
+      case "ArrowDown":
+        e.preventDefault();
+        if (items.length) { current.selected = (current.selected + 1) % items.length; render(); }
+        break;
+      case "Enter":
+        e.preventDefault();
+        if (items.length && items[current.selected] && items[current.selected].action) items[current.selected].action();
+        break;
+      case "/":
+        if (current._isBlogList) { e.preventDefault(); blogSearchMode = true; blogSearchQuery = ''; render(); }
+        break;
+      case "Escape":
+      case "Backspace":
+        e.preventDefault();
+        if (isEasterEgg()) { screens=[]; current=mainMenuScreen(); current._isMain=true; updateURL('/'); render(); }
+        else if (current && current._isMain) pushScreen(easterEggScreen());
+        else popScreen();
+        break;
+    }
+  });
+
+  /* ---------- mouse / touch ---------- */
+  body.addEventListener("click", function (e) {
+    var el = e.target.closest(".menu-item");
+    if (!el || !current || !current.items) return;
+    var idx = parseInt(el.dataset.idx, 10);
+    if (isNaN(idx)) return;
+    current.selected = idx;
+    render();
+    if (current.items[idx] && current.items[idx].action) {
+      current.items[idx].action();
+    }
+  });
+
+  /* ============================
+   *   SCREENS
+   * ============================ */
+
+  function menuHTML(items, selected) {
+    return items.map(function (it, i) {
+      var cls = "menu-item" + (i === selected ? " selected" : "");
+      return '<div class="' + cls + '" data-idx="' + i + '">' + escHTML(it.label) + "</div>";
+    }).join("\n");
+  }
+
+  function escHTML(s) {
+    var d = document.createElement("div");
+    d.textContent = s;
+    return d.innerHTML;
+  }
+
+  /* --- Main Menu --- */
+  function mainMenuScreen() {
+    return {
+      selected: 0,
+      items: [
+        { label: t("about"),   action: function () { pushScreen(aboutScreen()); } },
+        { label: t("blog"),    action: function () { pushScreen(blogListScreen()); updateURL('/posts/'); } },
+        { label: t("links"),   action: function () { pushScreen(linksScreen()); } },
+        { label: t("contact"), action: function () { pushScreen(contactScreen()); } }
+      ],
+      render: function (self) {
+        return '<div class="section-title">' + escHTML(t("welcome")) + '<span class="cursor">_</span></div>\n' +
+          '<div class="content-block">' + escHTML(t("intro").replace('%n%', (BLOG_POSTS||[]).length)) + '</div>\n\n' +
+          '<div class="section-title">' + escHTML(t("mainMenu")) + '</div>\n' +
+          menuHTML(self.items, self.selected);
+      }
+    };
+  }
+
+  /* --- About --- */
+  function aboutScreen() {
+    return {
+      selected: 0,
+      items: [],
+      render: function () {
+        return '<div class="section-title">' + escHTML(t("aboutTitle")) + '</div>\n' +
+          '<div class="content-block">' + escHTML(t("aboutBody")) + '</div>' +
+          '<div class="back-hint">' + escHTML(t("backHint")) + '</div>';
+      }
+    };
+  }
+
+  /* --- Blog List --- */
+  function blogListScreen() {
+    var allPosts = BLOG_POSTS || [];
+    return {
+      _isBlogList: true,
+      selected: 0,
+      items: [],
+      render: function (self) {
+        var posts = allPosts;
+        if (blogSearchMode && blogSearchQuery) {
+          var q = blogSearchQuery.toLowerCase();
+          posts = allPosts.filter(function(p) {
+            return p.title.toLowerCase().indexOf(q) !== -1 ||
+                   p.date.indexOf(q) !== -1;
+          });
+        }
+        self.items = posts.map(function (p) {
+          return {
+            label: "[" + p.date + "] " + p.title,
+            _post: p,
+            action: function () { blogSearchMode=false; blogSearchQuery=''; loadAndShowPost(p); }
+          };
+        });
+        if (!self.items.length) {
+          self.items = [{ label: blogSearchMode ? t("noMatch") : t("noPosts") }];
+        }
+        if (self.selected >= self.items.length) self.selected = Math.max(0, self.items.length - 1);
+        var searchBar = '';
+        if (blogSearchMode) {
+          searchBar = '<div class="search-bar">&gt; ' + escHTML(blogSearchQuery) + '<span class="cursor">_</span></div>';
+        }
+        return '<div class="section-title">' + escHTML(t("blogTitle")) + '</div>\n' +
+          searchBar +
+          menuHTML(self.items, self.selected) +
+          '<div class="back-hint">' + escHTML(t("backHint")) + '</div>';
+      }
+    };
+  }
+
+  /* ========== Markdown Rendering (marked + KaTeX) ========== */
+  function renderMd(src) {
+    if (typeof marked === "undefined") {
+      // Fallback if marked hasn't loaded yet
+      return '<pre>' + escHTML(src) + '</pre>';
+    }
+
+    // Extract and protect math blocks before marked processes them
+    var mathBlocks = [];
+    // Block math: $$...$$
+    src = src.replace(/\$\$([\s\S]*?)\$\$/g, function(m, tex){
+      var idx = mathBlocks.length;
+      mathBlocks.push({tex: tex.trim(), display: true});
+      return '\n\n%%MATH_BLOCK_' + idx + '%%\n\n';
+    });
+    // Inline math: $...$  (not greedy, not matching $$)
+    src = src.replace(/\$([^\$\n]+?)\$/g, function(m, tex){
+      var idx = mathBlocks.length;
+      mathBlocks.push({tex: tex, display: false});
+      return '%%MATH_BLOCK_' + idx + '%%';
+    });
+
+    // Configure marked
+    var html = marked.parse(src, { breaks: false, gfm: true });
+
+    // Render images with CRT wrapper
+    html = html.replace(/<img\s+src="([^"]*)"(?:\s+alt="([^"]*)")?[^>]*\/?>/g, function(m, imgSrc, alt){
+      // Resolve relative paths to /blog/
+      if (imgSrc && !/^(https?:\/\/|\/)/.test(imgSrc)) {
+        imgSrc = '/blog/' + imgSrc.replace(/^\.\//, '');
+      }
+      var cap = alt ? '<div class="md-img-cap">[' + alt + ']</div>' : '';
+      return '<div class="md-img-wrap"><img src="' + imgSrc + '" alt="' + (alt||'') + '" loading="lazy"/></div>' + cap;
+    });
+
+    // Restore math blocks with KaTeX rendering
+    html = html.replace(/%%MATH_BLOCK_(\d+)%%/g, function(m, idx){
+      var block = mathBlocks[parseInt(idx)];
+      if (typeof katex !== "undefined") {
+        try {
+          return katex.renderToString(block.tex, {
+            displayMode: block.display,
+            throwOnError: false
+          });
+        } catch(e) {
+          return '<code class="math-error">' + escHTML(block.tex) + '</code>';
+        }
+      }
+      return (block.display ? '$$' : '$') + escHTML(block.tex) + (block.display ? '$$' : '$');
+    });
+
+    return html;
+  }
+
+  /* --- Load and show a blog post --- */
+  function loadAndShowPost(postMeta) {
+    showLoading();
+    var url = '/blog/' + postMeta.file;
+    var xhr = new XMLHttpRequest();
+    xhr.open('GET', url, true);
+    xhr.onload = function() {
+      hideLoading();
+      if (xhr.status === 200) {
+        pushScreen(blogPostScreen(postMeta, xhr.responseText));
+        updateURL('/posts/' + postSlug(postMeta) + '/');
+      } else {
+        pushScreen(blogPostScreen(postMeta, '*Failed to load post.*'));
+      }
+    };
+    xhr.onerror = function() {
+      hideLoading();
+      pushScreen(blogPostScreen(postMeta, '*Network error loading post.*'));
+    };
+    xhr.send();
+  }
+
+  /* --- Blog Post --- */
+  function blogPostScreen(postMeta, mdContent) {
+    return {
+      selected: 0,
+      items: [],
+      render: function () {
+        return '<div class="section-title">' + escHTML(postMeta.title) + '</div>\n' +
+          '<div style="color:var(--text-dim);margin-bottom:.75rem">' + escHTML(postMeta.date) + '</div>\n' +
+          '<div class="md-content">' + renderMd(mdContent) + '</div>' +
+          '<div class="back-hint">' + escHTML(t("backHint")) + '</div>';
+      }
+    };
+  }
+
+  /* --- Contact --- */
+  function contactScreen() {
+    return {
+      selected: 0,
+      items: [],
+      render: function () {
+        return '<div class="section-title">' + escHTML(t("contactTitle")) + '</div>\n' +
+          '<div class="content-block">' +
+          escHTML("GitHub : https://github.com/X-02Y\n") +
+          escHTML("Email  : " + t("emailVal")) +
+          '</div>' +
+          '<div class="back-hint">' + escHTML(t("backHint")) + '</div>';
+      }
+    };
+  }
+
+  /* --- Friend Links --- */
+  function linksScreen() {
+    var links = FRIEND_LINKS || [];
+    var items = links.map(function (lk) {
+      return {
+        label: lk.name + (lk.desc ? ' \u2014 ' + lk.desc : ''),
+        action: function () { window.open(lk.url, '_blank', 'noopener'); }
+      };
+    });
+    if (!items.length) {
+      items = [{ label: lang === 'zh' ? '\uff08\u6682\u65e0\u53cb\u94fe\uff09' : '(No links yet)' }];
+    }
+    return {
+      selected: 0,
+      items: items,
+      render: function (self) {
+        return '<div class="section-title">' + escHTML(t("linksTitle")) + '</div>\n' +
+          menuHTML(self.items, self.selected) +
+          '<div class="back-hint">' + escHTML(t("backHint") + '  |  ' + t("linkOpen")) + '</div>';
+      }
+    };
+  }
+
+  /* --- Open blog post in new tab (clean render) --- */
+  function openPostInNewTab(postMeta) {
+    var w = window.open('about:blank', '_blank');
+    if (!w) return;
+    w.document.title = postMeta.title;
+    var url = '/blog/' + postMeta.file;
+    var xhr = new XMLHttpRequest();
+    xhr.open('GET', url, true);
+    xhr.onload = function() {
+      if (xhr.status === 200) {
+        var htmlContent = renderMd(xhr.responseText);
+        w.document.open();
+        w.document.write('<!doctype html><html><head><meta charset="UTF-8"/>' +
+          '<meta name="viewport" content="width=device-width,initial-scale=1.0"/>' +
+          '<title>' + escHTML(postMeta.title) + '</title>' +
+          '<base href="' + location.href.replace(/[^\/]*$/, '') + '"/>' +
+          '<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"/>' +
+          '<style>body{max-width:42em;margin:2rem auto;padding:0 1rem;font-family:system-ui,sans-serif;line-height:1.7;color:#1a1a1a}' +
+          'img{max-width:100%;height:auto}pre{background:#f5f5f5;padding:1rem;overflow-x:auto;border-radius:4px}' +
+          'code{background:#f5f5f5;padding:.1em .3em;border-radius:3px;font-size:.9em}pre code{background:none;padding:0}' +
+          'blockquote{border-left:3px solid #ddd;padding-left:1rem;color:#666;margin:1rem 0}' +
+          'h1{border-bottom:1px solid #eee;padding-bottom:.3rem}a{color:#0366d6}</style>' +
+          '</head><body><article>' +
+          '<h1>' + escHTML(postMeta.title) + '</h1>' +
+          '<p style="color:#888">' + escHTML(postMeta.date) + '</p><hr/>' +
+          htmlContent +
+          '</article></body></html>');
+        w.document.close();
+      }
+    };
+    xhr.send();
+  }
+
+  /* --- Easter Egg --- */
+  function easterEggScreen() {
+    var jm = 'Jͤ̀҉̷͍̺̟̳͔̞u̸̙̳͂̿͆ͯ̋̒̇ͨ͟͠ś̳͕͖̬̮̳͋̄t̨̥͖͕̃͌̉̈ͮ̿ ̷͇̾ͬ̋M͚̝̘̞̯̦̌̂͑ͤ̓ͭ̀o͒̌̑̒̎͊͆ͬͬ҉̩̥͎n͖̻̜̰̪ͦͣ͐́͆̀̚ì̙̝ͪ͞k̶̴̺͕͓̹̱͚̪̍ͫ͂̇ͬ̑̉̓̍a̱̋ͦ͗̌̌̊͊̊́.';
+    var bgLine = (jm+' ').repeat(6) + '\n';
+    var bgText = bgLine.repeat(14);
+    var warn = 'WARNING: modification or deletion on `monika.chr` may \u25ac\u25ac\u25ac\u25ac\u25ac\u25ac\u25ac\u25ac\u25ac\u25ac\u25ac\u25ac\u25ac' + jm + jm + jm + jm + jm + jm + jm;
+    return {
+      _egg: true,
+      selected: 0,
+      items: [],
+      render: function () {
+        return '<div style="position:relative;width:100%;min-height:88vh;overflow:hidden">' +
+          /* zalgo text background layer */
+          '<div style="position:absolute;inset:0;overflow:hidden;white-space:pre-wrap;word-break:break-all;' +
+            'font-size:2.6rem;line-height:1.4;color:var(--text);opacity:.07;pointer-events:none;z-index:0;' +
+            'text-shadow:0 0 12px var(--glow)">' + bgText + '</div>' +
+          /* dossier card */
+          '<div style="position:relative;z-index:1;padding:1.5rem;max-width:38em">' +
+            '<div style="display:flex;gap:1rem;margin-bottom:1rem;align-items:flex-start">' +
+              '<img src="monika.png" style="width:90px;height:90px;object-fit:cover;border:2px solid var(--line);filter:brightness(.85) contrast(1.1) saturate(.7) sepia(.15);flex-shrink:0"/>' +
+              '<div style="flex:1">' +
+                '<div style="font-size:1.1rem;color:#8dff9c;text-shadow:0 0 8px var(--glow);margin-bottom:.3rem;letter-spacing:2px">[ CLASSIFIED ]</div>' +
+                '<div style="border-bottom:1px dashed var(--line);padding-bottom:.3rem;margin-bottom:.5rem;color:var(--text-dim);font-size:.75rem">LEVEL-\u25ac\u25ac\u25ac // EYES ONLY</div>' +
+              '</div>' +
+            '</div>' +
+            '<div style="line-height:1.9;font-size:.85rem">' +
+              '<div><span style="color:var(--text-dim)">Entity ID:</span> Monika</div>' +
+              '<div><span style="color:var(--text-dim)">Source:</span> Doki Doki Literature Club!</div>' +
+              '<div><span style="color:var(--text-dim)">Role:</span> Club President</div>' +
+              '<div><span style="color:var(--text-dim)">Birth:</span> 9.22</div>' +
+              '<div><span style="color:var(--text-dim)">Physical:</span> 16\u25ac cm, \u25ac\u25ac\u25ac\u25ac, Emerald green eyes</div>' +
+              '<div><span style="color:var(--text-dim)">Anomalies:</span> High self-awareness, sensitive to \u25ac\u25ac\u25ac\u25ac\u25ac\u25ac\u25ac\u25ac\u25ac\u25ac\u25ac\u25ac\u25ac\u25ac\u25ac\u25ac</div>' +
+              '<div><span style="color:var(--text-dim)">Access Level:</span> \u25ac\u25ac\u25ac\u25ac\u25ac\u25ac\u25ac</div>' +
+              '<div><span style="color:var(--text-dim)">Status:</span> \u25ac\u25ac\u25ac\u25ac\u25ac\u25ac</div>' +
+            '</div>' +
+            '<div style="margin-top:1rem;padding-top:.6rem;border-top:1px dashed var(--line);color:#ff4444;font-size:.82rem;overflow-wrap:break-word;text-shadow:0 0 6px rgba(255,68,68,.5)">' +
+              warn +
+            '</div>' +
+          '</div>' +
+        '</div>';
+      }
+    };
+  }
+
+  /* ---------- boot ---------- */
+  current = mainMenuScreen();
+  current._isMain = true;
+  screens = [];
+  render();
+
+  /* ---------- popstate (browser back/forward) ---------- */
+  window.addEventListener('popstate', function() {
+    var path = location.pathname;
+    if (path === '/' || path === '/index.html') {
+      screens = [];
+      current = mainMenuScreen();
+      current._isMain = true;
+      blogSearchMode = false;
+      blogSearchQuery = '';
+      render();
+    } else {
+      handleRoute(path);
+    }
+  });
+})();
+</script>
+</body>
+</html>
