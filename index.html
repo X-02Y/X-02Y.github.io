@@ -180,6 +180,36 @@ svg.crt-filter{position:absolute;width:0;height:0;pointer-events:none}
   100%{transform:translate(0,0)}
 }
 
+/* ── Paper mode: disable ALL CRT effects for blog reading ── */
+#terminal.paper-mode{
+  animation:none;
+  filter:none;
+  background:#0a0d08;
+  box-shadow:inset 0 0 60px rgba(0,0,0,.5);
+}
+#terminal.paper-mode::before,
+#terminal.paper-mode::after{display:none}
+#terminal.paper-mode .noise-overlay,
+#terminal.paper-mode #noise-canvas,
+#terminal.paper-mode .vignette,
+#terminal.paper-mode .phosphor-bloom,
+#terminal.paper-mode .edge-glow,
+#terminal.paper-mode .screen-glare,
+#terminal.paper-mode .scanline-sweep,
+#terminal.paper-mode .interlace,
+#terminal.paper-mode .glitch-band{display:none}
+#terminal.paper-mode #header,
+#terminal.paper-mode #footer{
+  animation:none;
+  text-shadow:none;
+  color:#8a9a78;
+  border-color:rgba(140,160,120,.25);
+}
+#terminal.paper-mode #body{
+  animation:none;
+  text-shadow:none;
+}
+
 /* ── Chromatic aberration on text ── */
 @keyframes chromatic-shift{
   0%{text-shadow:
@@ -864,6 +894,9 @@ var FRIEND_LINKS = [];
   }
   function render() {
     if (!current) return;
+    var terminal = document.getElementById('terminal');
+    if (current._isPost) terminal.classList.add('paper-mode');
+    else terminal.classList.remove('paper-mode');
     body.innerHTML = current.render(current);
     updateFooter();
     updateMascot();
@@ -1263,6 +1296,7 @@ var FRIEND_LINKS = [];
   /* --- Blog Post --- */
   function blogPostScreen(postMeta, mdContent) {
     return {
+      _isPost: true,
       selected: 0,
       items: [],
       render: function () {
