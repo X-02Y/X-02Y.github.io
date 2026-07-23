@@ -444,11 +444,15 @@ svg.crt-filter{position:absolute;width:0;height:0;pointer-events:none}
   position:absolute;
   bottom:3.5rem;
   z-index:16;
-  cursor:pointer;
+  cursor:grab;
   display:none;
   transition:left 2s ease-in-out;
 }
 #mascot.active{display:block}
+#mascot.dragging{
+  cursor:grabbing;
+  transition:none;
+}
 #mascot img{
   width:120px;height:120px;
   object-fit:contain;
@@ -866,6 +870,7 @@ var FRIEND_LINKS = [];
   var mascotImg = mascotEl.querySelector("img");
   var mascotTimer = null;
   var mascotX = 40; // current left in px
+  var mascotDragging = false;
 
   function updateMascot() {
     if (current && current._isMain) {
@@ -878,7 +883,7 @@ var FRIEND_LINKS = [];
   }
   function startMascotLoop() {
     function tick() {
-      if (!mascotEl.classList.contains("active")) return;
+      if (!mascotEl.classList.contains("active") || mascotDragging) return;
       var action = Math.random();
       if (action < 0.5) {
         // Walk to a new position
@@ -908,7 +913,8 @@ var FRIEND_LINKS = [];
   }
 
   // Click mascot to make it jump
-  mascotEl.addEventListener('click', function() {
+  mascotEl.addEventListener('click', function(e) {
+    if (mascotDragging) return;
     if (mascotEl.classList.contains('hop')) return;
     mascotImg.src = '/monika-Q2.png';
     mascotEl.classList.add('hop');
@@ -916,6 +922,53 @@ var FRIEND_LINKS = [];
       mascotEl.classList.remove('hop');
       setTimeout(function() { mascotImg.src = '/monika-Q1.png'; }, 800);
     }, 500);
+  });
+
+  // Drag mascot
+  var dragOffsetX = 0, dragOffsetY = 0, dragMoved = false;
+  mascotEl.addEventListener('mousedown', function(e) {
+    e.preventDefault();
+    mascotDragging = true;
+    dragMoved = false;
+    mascotEl.classList.add('dragging');
+    mascotImg.src = '/monika-Q2.png';
+    var rect = mascotEl.getBoundingClientRect();
+    dragOffsetX = e.clientX - rect.left;
+    dragOffsetY = e.clientY - rect.top;
+    if (mascotTimer) { clearTimeout(mascotTimer); mascotTimer = null; }
+  });
+  document.addEventListener('mousemove', function(e) {
+    if (!mascotDragging) return;
+    dragMoved = true;
+    var parent = mascotEl.parentElement;
+    var pRect = parent.getBoundingClientRect();
+    var newLeft = e.clientX - pRect.left - dragOffsetX;
+    var newBottom = pRect.bottom - e.clientY - dragOffsetY + (parseFloat(getComputedStyle(mascotEl).bottom) || 0);
+    // Use top instead of bottom for free vertical movement
+    var newTop = e.clientY - pRect.top - dragOffsetY;
+    mascotEl.style.left = newLeft + 'px';
+    mascotEl.style.bottom = 'auto';
+    mascotEl.style.top = newTop + 'px';
+  });
+  document.addEventListener('mouseup', function(e) {
+    if (!mascotDragging) return;
+    mascotDragging = false;
+    mascotEl.classList.remove('dragging');
+    mascotImg.src = '/monika-Q1.png';
+    // Keep vertical position, convert top to bottom
+    var parent = mascotEl.parentElement;
+    var pRect = parent.getBoundingClientRect();
+    var elRect = mascotEl.getBoundingClientRect();
+    var newBottom = pRect.bottom - elRect.bottom;
+    mascotEl.style.top = 'auto';
+    mascotEl.style.bottom = Math.max(0, newBottom) + 'px';
+    mascotX = parseFloat(mascotEl.style.left) || 0;
+    // Resume walking
+    if (mascotEl.classList.contains('active') && !mascotTimer) startMascotLoop();
+    // Suppress click after drag
+    if (dragMoved) {
+      e.stopPropagation();
+    }
   });
 
   function updateFooter() {
