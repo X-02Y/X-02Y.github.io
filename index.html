@@ -444,7 +444,7 @@ svg.crt-filter{position:absolute;width:0;height:0;pointer-events:none}
   position:absolute;
   bottom:3.5rem;
   z-index:16;
-  pointer-events:none;
+  cursor:pointer;
   display:none;
   transition:left 2s ease-in-out;
 }
@@ -885,8 +885,8 @@ var FRIEND_LINKS = [];
         var maxW = (mascotEl.parentElement ? mascotEl.parentElement.offsetWidth : 300) - 120;
         var newX = Math.max(10, Math.min(maxW, mascotX + (Math.random() - 0.5) * 320));
         // Flip based on actual movement direction
-        if (newX > mascotX) mascotEl.classList.remove("flip");
-        else mascotEl.classList.add("flip");
+        if (newX > mascotX) mascotEl.classList.add("flip");
+        else mascotEl.classList.remove("flip");
         mascotX = newX;
         mascotEl.style.left = mascotX + 'px';
       } else if (action < 0.75) {
@@ -906,6 +906,17 @@ var FRIEND_LINKS = [];
     mascotEl.style.left = mascotX + 'px';
     mascotTimer = setTimeout(tick, 1500);
   }
+
+  // Click mascot to make it jump
+  mascotEl.addEventListener('click', function() {
+    if (mascotEl.classList.contains('hop')) return;
+    mascotImg.src = '/monika-Q2.png';
+    mascotEl.classList.add('hop');
+    setTimeout(function() {
+      mascotEl.classList.remove('hop');
+      setTimeout(function() { mascotImg.src = '/monika-Q1.png'; }, 800);
+    }, 500);
+  });
 
   function updateFooter() {
     var parts = [];
