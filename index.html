@@ -184,7 +184,7 @@ svg.crt-filter{position:absolute;width:0;height:0;pointer-events:none}
 #terminal.paper-mode{
   animation:none;
   filter:none;
-  background:#f4f1e8;
+  background:#ffffff;
   box-shadow:none;
 }
 #terminal.paper-mode::before,
@@ -213,20 +213,9 @@ svg.crt-filter{position:absolute;width:0;height:0;pointer-events:none}
 #terminal.paper-mode #body{
   animation:none;
   text-shadow:none;
-  background:#f4f1e8;
+  background:#ffffff;
   color:#2a2520;
   padding:2rem 3rem 2rem;
-  position:relative;
-}
-#terminal.paper-mode #body::after{
-  content:"";
-  position:fixed;inset:0;
-  pointer-events:none;
-  z-index:18;
-  box-shadow:
-    inset 0 0 80px 30px rgba(20,15,10,.25),
-    inset 0 0 200px 60px rgba(20,15,10,.15);
-  background:radial-gradient(ellipse at center, transparent 45%, rgba(20,15,10,.2) 100%);
 }
 #terminal.paper-mode #body::-webkit-scrollbar-thumb{background:#c5c0b4}
 #terminal.paper-mode #body::-webkit-scrollbar-track{background:#ebe8e0}
@@ -1119,9 +1108,10 @@ var FRIEND_LINKS = [];
   document.getElementById('post-toc').addEventListener('click', function(e) {
     var tab = e.target.closest('.toc-note');
     if (!tab) return;
+    var tocEl = document.getElementById('post-toc');
     var lvl = parseInt(tab.getAttribute('data-level'));
-    var idx = parseInt(tab.getAttribute('data-index'));
-    var allNotes = toc.querySelectorAll('.toc-note');
+    var allNotes = Array.prototype.slice.call(tocEl.querySelectorAll('.toc-note'));
+    var idx = allNotes.indexOf(tab);
     var hasExpand = tab.querySelector('.toc-expand');
     
     if (hasExpand) {
